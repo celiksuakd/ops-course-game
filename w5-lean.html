@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>World 5 · Operational Excellence</title>
+<meta name="description" content="Operational Excellence world of the Ops Course Game: lean principles, current state value stream maps with planted mistakes, EPE and SMED targets, takt, cells and DECAF, supermarkets, FIFO, pacemaker and levelling, the VSM exercises 1–4, variability and control charts, and an EPE what-if lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="shared/core.css">
+<style>
+:root{--accent:var(--w5)}
+.intro{max-width:70ch;margin-bottom:18px}
+.done-banner{border:2px solid var(--good);border-radius:8px;padding:14px 16px;background:var(--card);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-top:18px}
+.done-banner .stars{font-size:1.3rem}
+.case{border-left:4px solid var(--accent);padding:10px 14px;background:var(--card);border-radius:0 6px 6px 0;font-size:.93rem}
+.case p+p{margin-top:8px}
+.case ul{margin:6px 0 0;padding-left:18px}
+.labctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end}
+.goals{display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.goals span{display:flex;gap:8px;align-items:baseline}
+.goals i{font-style:normal;font-family:var(--f-mono)}
+.goals .ok i{color:var(--good)}
+.vsmwrap{overflow-x:auto;border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:6px}
+.vsm{display:block;min-width:760px;width:100%;height:auto}
+.vsm .bx{fill:var(--card);stroke:var(--ink);stroke-width:1.4}
+.vsm .db{fill:none;stroke:var(--muted);stroke-width:1}
+.vsm .tri{fill:var(--soft);stroke:var(--ink);stroke-width:1.2}
+.vsm .ln{stroke:var(--muted);stroke-width:1.3;fill:none}
+.vsm .info{stroke:var(--muted);stroke-width:1.1;fill:none;stroke-dasharray:4 3}
+.vsm text{font:12px var(--f-sans);fill:var(--ink)}
+.vsm .h{font-weight:600}
+.vsm .m{fill:var(--muted);font-size:11px}
+.vsm .it{cursor:pointer}
+.vsm .it rect{fill:transparent;stroke:transparent;stroke-width:2;rx:4}
+.vsm .it:hover rect{stroke:var(--line)}
+.vsm .it.pick rect{fill:var(--soft);stroke:var(--accent)}
+.vsm .it.hit rect{fill:color-mix(in srgb,var(--good) 18%,transparent);stroke:var(--good)}
+.vsm .it.miss rect{stroke:var(--warn);stroke-dasharray:4 3}
+.vsm .it.false rect{fill:color-mix(in srgb,var(--bad) 15%,transparent);stroke:var(--bad)}
+.vsm .it:focus{outline:none}
+.vsm .it:focus rect{stroke:var(--accent)}
+.fixlist{margin:8px 0 0;padding-left:18px;font-size:.9rem}
+.fixlist li+li{margin-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="stack" style="gap:4px">
+      <a class="back" href="index.html">← All worlds</a>
+      <div class="eyebrow">World 5</div>
+      <h1>Operational Excellence</h1>
+    </div>
+    <div class="tools">
+      <span class="pill" id="starPill">★ 0</span>
+      <button class="btn small ghost" id="theme" type="button">Dark mode</button>
+    </div>
+  </header>
+  <p class="intro muted">Lean principles, value stream mapping (current state, then the future state through the Lean Template's questions Q1–Q6) and the four VSM exercises, plus variability, lean in non-repetitive companies, sustainability and Industry 4.0. The course's rule for flexibility: EPE ≥ T<sub>s</sub> / (T<sub>a</sub> − T<sub>p</sub>). For the full family B map with its own planted mistakes, play the <a href="https://celiksuakd.github.io/every-part-every-day/">Value Stream Game</a>.</p>
+  <nav class="lvnav" id="nav" aria-label="Levels"></nav>
+  <main id="stage"></main>
+</div>
+<script src="shared/core.js"></script>
+<script src="shared/lean.js"></script>
+<script>
+const W = 'w5';
+const { el, rnd, pick, shuffle, fmt, pct } = OG;
+OG.themeButton(document.getElementById('theme'));
+const f0 = n => fmt(n, 0), f1 = n => fmt(n, 1), f2 = n => fmt(n, 2), f3 = n => fmt(n, 3);
+
+/* =================== CONCEPT MAP =================== */
+const NODES = [
+  { id: 'hub', x: 500, y: 300, w: 190, hub: true, label: ['Operational', 'excellence'], info: {
+    def: 'Lean management (continuous improvement and respect for people), Six Sigma (control and reduce variability) and Agile (fast innovation). All three come from the lean paradigm.',
+    trap: '"To optimise is bad, to improve is good": lean is a journey of continuous improvement, not a one-off optimisation.' } },
+  { id: 'princ', x: 140, y: 50, w: 200, label: ['Five lean principles'], info: {
+    def: '1. Identify value (defined by the customer). 2. Map the value stream. 3. Create flow. 4. Establish pull. 5. Seek perfection.',
+    trap: 'Value is what the customer is willing to pay for: an outside-in view. Price − mark-up = target cost, not cost + mark-up = price.' } },
+  { id: 'waste', x: 140, y: 130, w: 200, label: ['7 wastes · muda,', 'mura, muri'], info: {
+    def: 'Transport, inventory, movement, waiting, overproduction, over-processing, defects. Muda = waste; Mura = unevenness (variability); Muri = overload.',
+    formula: '12,000 kg with a 5,000 kg truck: 4 trips of 3,000 = muda; 2 of 6,000 = muri; 2 of 5,000 + 1 of 2,000 = mura.',
+    trap: 'Activities are VA, NVA but unavoidable in the short term, or NVA and avoidable.' } },
+  { id: 'csm', x: 140, y: 215, w: 200, label: ['Current state map'], info: {
+    def: 'Pick one product family, start from the customer, then draw (1) the material flow (processes, data boxes, inventories), (2) the information flow, (3) the timeline.',
+    formula: 'T<sub>a</sub> = shifts × (shift − breaks) · inventory days = stock / daily demand · lead time = Σ days · VA = Σ C/T',
+    trap: 'Use the daily demand, not T<sub>a</sub>, to turn stock into days. Components: divide by the components per product.' } },
+  { id: 'crit', x: 140, y: 300, w: 200, label: ['Parallel branches:', 'critical path'], info: {
+    def: 'When two branches feed one stage (press and cutter → welding), the timeline follows the branch with the longest lead time.',
+    formula: 'Family B: press 13 + 11.11 = 24.11 dd vs cutter 13 + 6 = 19 dd → press path; total 45.78 dd, VA 49 s.',
+    trap: 'Take all the data of the critical path (its days and its C/T) on the timeline.' } },
+  { id: 'epe', x: 140, y: 385, w: 200, label: ['EPE (every part', 'every …)'], info: {
+    def: 'Time needed to cycle through the whole range under the available time and the demand.',
+    formula: 'EPE·T<sub>p</sub> + T<sub>s</sub> ≤ EPE·T<sub>a</sub> → EPE ≥ T<sub>s</sub>/(T<sub>a</sub> − T<sub>p</sub>) · T<sub>p</sub> = (C/T / A)·D · T<sub>s</sub> = n·C/O · T<sub>a</sub> × dedication',
+    trap: 'The company EPE is the worst stage. A negative EPE means even volume alone does not fit.' } },
+  { id: 'smed', x: 140, y: 470, w: 200, label: ['SMED target'], info: {
+    formula: 'Max C/O for a target EPE: x ≤ EPE·(T<sub>a</sub> − T<sub>p</sub>)/n',
+    def: 'Single-minute exchange of die: cut changeovers (move internal work to external, standardise) so the stage can make every part more often.',
+    trap: 'Family A machining: 68 variants a day needs C/O ≤ 2.2 min instead of 10.' } },
+  { id: 'takt', x: 500, y: 70, w: 210, label: ['Q1 Takt time'], info: {
+    formula: 'TT = T<sub>a</sub> / D (× dedication for shared resources)',
+    def: 'The rate at which the customer buys. It sets the pace of the pacemaker.',
+    trap: 'Do not subtract changeovers or downtime from T<sub>a</sub>: TT is the demand rate.' } },
+  { id: 'mts', x: 850, y: 50, w: 210, label: ['Q2 Supermarket or', 'ship directly?'], info: {
+    def: 'Make to stock (finished goods supermarket) when delivery times are short, the product is cheap, obsolescence is low and demand predictable. Make to order (build to shipping) for infinite ranges, bulky or custom products.',
+    trap: 'Runners (daily, large, stable) to stock; strangers (rare, very variable) to order.' } },
+  { id: 'flow', x: 850, y: 130, w: 210, label: ['Q3 Continuous flow', '& DECAF'], info: {
+    def: 'Start from the last stage and go upstream; couple stages into a cell when DECAF holds: Dedicated, Capable (C/T &lt; TT), Available (C/T/A &lt; TT), Flexible (EPE within target).',
+    formula: 'Operators = ⌈WCT/TT⌉ · cell C/T = largest operator load · A = product · C/O = longest setup',
+    trap: 'Different shift patterns or shared resources block a cell: decouple with FIFO or supermarket instead.' } },
+  { id: 'sm', x: 850, y: 215, w: 210, label: ['Q4 Supermarket', '& FIFO sizing'], info: {
+    formula: 'Internal 1.5·EPE·D · external (finished goods) 2·EPE·D · raw material 2·D·supplier interval · FIFO 1.5·Δshifts·demand per shift',
+    def: 'Use the EPE of the stage <i>upstream</i> of the supermarket. A maximum buffer size gives you an EPE target to reach.',
+    trap: 'Components: multiply by the components per product (cutter: 2 pipes per piece).' } },
+  { id: 'pace', x: 850, y: 300, w: 210, label: ['Q5 Pacemaker'], info: {
+    def: 'The one point you schedule. Replenishment pull: the process feeding the finished goods supermarket (usually final assembly). Sequential (MTO) pull: often the first process, or just before variety proliferates.',
+    trap: 'Two families with different strategies can have two pacemakers (std at stage 4, specials at the cell).' } },
+  { id: 'level', x: 850, y: 385, w: 210, label: ['Q6 Level the mix'], info: {
+    def: 'Kanban from the finished goods supermarket plus a heijunka box levelling volume and mix. MTO: a pre-shop pool releases a levelled workload.',
+    formula: 'Pitch = TT × pack size · intervals = T<sub>a</sub> / pitch (450 min / 9 min = 50)',
+    trap: 'The pitch should match how fast you can react to problems: the lesson moved from 9 to 18 minutes.' } },
+  { id: 'nonrep', x: 850, y: 470, w: 210, label: ['Non-repetitive', 'companies'], info: {
+    def: 'MTO/ETO, SMEs, functional organisation. Protect the flow with a pre-shop pool, plan one point, release a constant workload (workload control), FIFO between stages.',
+    formula: 'PSP size = D + 3 × variability × D (LM-EX-2: 15 + 3·0.6·15 = 42) · max PSP time = size / D',
+    trap: 'Gross throughput time = pool time + supply chain time.' } },
+  { id: 'var', x: 500, y: 530, w: 220, label: ['Variability & control', 'charts'], info: {
+    formula: 'UCL<sub>x</sub> = X̄ + A<sub>2</sub>R̄ · LCL<sub>x</sub> = X̄ − A<sub>2</sub>R̄ · UCL<sub>R</sub> = D<sub>4</sub>R̄ · LCL<sub>R</sub> = D<sub>3</sub>R̄ (n = 5: A<sub>2</sub> 0.577, D<sub>4</sub> 2.114, D<sub>3</sub> 0)',
+    def: 'Common causes belong to the system (management\'s job); special causes are events worth investigating. Six Sigma = 3.4 defects per million opportunities.',
+    trap: 'Giving operators targets on a system in control makes them compensate, which raises variability.' } },
+];
+const EDGES = NODES.filter(n => n.id !== 'hub').map(n => ['hub', n.id]).concat([['princ', 'waste'], ['csm', 'crit'], ['epe', 'smed'], ['takt', 'flow'], ['flow', 'sm'], ['sm', 'pace'], ['pace', 'level']]);
+
+/* =================== LEVELS =================== */
+const LEVELS = [
+  { id: 'map', short: 'Map', title: 'Concept map', build: buildMap },
+  { id: 'l1', short: 'L1', title: 'Lean thinking and waste', build: buildL1 },
+  { id: 'l2', short: 'L2', title: 'Fix a current state map', build: buildL2 },
+  { id: 'l3', short: 'L3', title: 'Parallel branches and the timeline', build: buildL3 },
+  { id: 'l4', short: 'L4', title: 'EPE and SMED targets', build: buildL4 },
+  { id: 'l5', short: 'L5', title: 'Takt, cells and DECAF', build: buildL5 },
+  { id: 'l6', short: 'L6', title: 'Supermarkets, pacemaker and levelling', build: buildL6 },
+  { id: 'l7', short: 'L7', title: 'Case: tractor assembly', build: buildL7 },
+  { id: 'l8', short: 'L8', title: 'Case: standard and special products', build: buildL8 },
+  { id: 'l9', short: 'L9', title: 'Case: Shirts Spa', build: buildL9 },
+  { id: 'l10', short: 'L10', title: 'Case: machining area (no official solution)', build: buildL10 },
+  { id: 'l11', short: 'L11', title: 'Variability, non-repetitive, sustainability, 4.0', build: buildL11 },
+  { id: 'lab', short: 'Lab', title: 'What-if lab: EPE and SMED', build: buildLab },
+];
+const N_LEVELS = LEVELS.filter(l => /^l\d/.test(l.id)).length;
+const nav = document.getElementById('nav'), stage = document.getElementById('stage');
+let current = 'map';
+function refreshNav() {
+  const ws = OG.worldState(W); nav.innerHTML = '';
+  LEVELS.forEach(L => { const d = ws.levels[L.id]; nav.append(el('button', { type: 'button', class: (L.id === current ? 'on ' : '') + (d ? 'done' : ''), onclick: () => go(L.id) }, L.short + (d ? ' ' + '★'.repeat(d.stars) : ''))); });
+  document.getElementById('starPill').textContent = '★ ' + Object.values(ws.levels).reduce((s, x) => s + x.stars, 0) + ' / ' + N_LEVELS * 3;
+}
+function go(id, fresh) {
+  current = id; const L = LEVELS.find(x => x.id === id);
+  stage.innerHTML = ''; refreshNav();
+  const panel = el('section', { class: 'panel stack' }); const done = OG.worldState(W).levels[id];
+  panel.append(el('div', { class: 'lvhead' }, el('h2', null, (/^L\d/.test(L.short) ? 'Level ' + L.short.slice(1) + ' · ' : '') + L.title), done ? el('span', { class: 'stars' }, '★'.repeat(done.stars) + '☆'.repeat(3 - done.stars)) : null));
+  stage.append(panel); L.build(panel, !!done || !!fresh);
+  window.scrollTo({ top: 0, behavior: 'smooth' }); try { history.replaceState(null, '', '#' + id); } catch (e) {}
+}
+function level(id, panel) {
+  return new OG.Level(W, id, ({ score, max, stars }) => {
+    refreshNav(); const idx = LEVELS.findIndex(x => x.id === id); const next = LEVELS[idx + 1];
+    panel.append(el('div', { class: 'done-banner' },
+      el('div', null, el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), el('span', { class: 'small muted' }, `Level score ${score} / ${max}. 2 points for right first time, 1 after a hint.`)),
+      el('div', { class: 'row' }, el('button', { class: 'btn small', onclick: () => go(id, true) }, 'Replay (new numbers)'), next ? el('button', { class: 'btn small primary', onclick: () => go(next.id) }, 'Next: ' + next.title + ' →') : el('a', { class: 'btn small primary', href: 'index.html' }, 'Back to the worlds'))));
+  });
+}
+function caseBox(p, html) { p.append(el('div', { class: 'case', html })); }
+const Q = (L, p, o) => OG.numQ(L, p, o);
+const epeSol = (label, s, e) => `${label}: (${f2(s.ct)}/${s.A}) × ${f0(s.D)} / 60 = ${f1(e.tp)} min · T<sub>s</sub> = ${s.n} × ${f2(s.co)} = ${f1(e.ts)} min · T<sub>a</sub> = ${f0(s.Ta)}${s.ded != null && s.ded !== 1 ? ' × ' + s.ded : ''} = ${f1(e.ta)} min<br>EPE ≥ ${f1(e.ts)} / (${f1(e.ta)} − ${f1(e.tp)}) = ${f2(e.epe)} days`;
+
+/* ---------- Map ---------- */
+function buildMap(p) {
+  p.append(el('p', { class: 'muted small' }, 'Click every box: definition, formula, when to use it, exam trap. Opened boxes turn green. The right column follows the Lean Template, Q1 to Q6.'));
+  const mapBox = el('div', { class: 'cmap' });
+  const info = el('div', { class: 'panel cinfo', 'aria-live': 'polite' }, el('p', { class: 'muted' }, 'Pick a concept on the map.'));
+  const cnt = el('p', { class: 'small mono muted' });
+  p.append(mapBox, info, el('div', { class: 'row', style: 'justify-content:space-between' }, cnt, el('button', { class: 'btn primary', onclick: () => go('l1') }, 'Start Level 1 →')));
+  mapBox.addEventListener('click', () => { if (matchMedia('(max-width:820px)').matches) info.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+  OG.conceptMap(mapBox, { world: W, nodes: NODES, edges: EDGES, width: 1000, height: 580, infoEl: info, onSeen: (n, t) => { cnt.textContent = `${n} / ${t} concepts opened`; } });
+}
+
+/* ---------- L1 ---------- */
+function buildL1(p) {
+  const L = level('l1', p);
+  OG.sorter(L, p, { topic: 'Wastes', prompt: 'Which of the 7 wastes is each situation?', buckets: [{ id: 'tr', name: 'Transport' }, { id: 'inv', name: 'Inventory' }, { id: 'mov', name: 'Movement' }, { id: 'wait', name: 'Waiting' }, { id: 'op', name: 'Overproduction' }, { id: 'proc', name: 'Over-processing' }, { id: 'def', name: 'Defects' }],
+    items: [{ t: 'A forklift carries pallets between two buildings', b: 'tr' }, { t: '23 days of finished goods in the warehouse', b: 'inv' }, { t: 'An operator walks to a far shelf for every tool', b: 'mov' }, { t: 'The operator watches the machine cycle', b: 'wait' },
+      { t: 'Making next month\'s orders now "because the machine is free"', b: 'op' }, { t: 'Polishing a hidden surface nobody sees', b: 'proc' }, { t: 'Rework of 25% of painted parts', b: 'def' }] });
+  OG.sorter(L, p, { topic: 'Value added', prompt: 'A machine-tool maker. Value added or not?', buckets: [{ id: 'va', name: 'Value added' }, { id: 'nu', name: 'NVA, unavoidable short term' }, { id: 'na', name: 'NVA, avoidable' }],
+    items: [{ t: 'Insert a ball bearing on its shaft', b: 'va' }, { t: 'Test the product before shipping', b: 'nu', why: 'the customer does not pay for it, but you cannot skip it yet' }, { t: 'Clamp the raw part on the fixture', b: 'nu' },
+      { t: 'Chase a supplier for an overdue order', b: 'na' }, { t: 'Bring motors from the warehouse to assembly', b: 'nu', why: 'transport: reduce it by redesigning the layout' }] });
+  OG.sorter(L, p, { topic: 'Muda, mura, muri', prompt: 'Move 12,000 kg with a pickup that carries 5,000 kg. Which is which?', buckets: [{ id: 'muda', name: 'Muda (waste)' }, { id: 'mura', name: 'Mura (unevenness)' }, { id: 'muri', name: 'Muri (overload)' }],
+    items: [{ t: '4 trips of 3,000 kg', b: 'muda' }, { t: '2 trips of 5,000 kg + 1 of 2,000 kg', b: 'mura' }, { t: '2 trips of 6,000 kg', b: 'muri' }] });
+  OG.mcq(L, p, { topic: 'Lean principles', prompt: 'Which is the right order of the five lean principles?', keepOrder: true,
+    options: [{ t: 'Value → value stream → flow → pull → perfection', ok: true }, { t: 'Value stream → value → pull → flow → perfection', why: 'You cannot map before you know what the customer values.' }, { t: 'Flow → pull → value → value stream → perfection', why: 'Value comes first: it is defined by the customer.' }] });
+  OG.mcq(L, p, { topic: 'Lean principles', prompt: 'Why "establish pull" rather than buy a better forecasting system?',
+    options: [{ t: 'Forecasts are always wrong: responding faster beats predicting better', ok: true }, { t: 'Pull makes forecasts unnecessary for suppliers too', why: 'Suppliers still get forecasts in the future state maps.' }, { t: 'Pull maximises the utilisation of each machine', why: 'Pull limits overproduction; it does not chase utilisation.' }] });
+  OG.mcq(L, p, { topic: 'Operational excellence', prompt: 'Lean, Six Sigma and Agile. Which pairing is right?',
+    options: [{ t: 'Lean: continuous improvement and respect for people · Six Sigma: control variability · Agile: fast innovation', ok: true }, { t: 'Lean: fast innovation · Six Sigma: respect for people · Agile: control variability', why: 'Swapped.' }, { t: 'All three are unrelated to the Toyota production system', why: 'The lesson roots all three in the lean paradigm.' }] });
+}
+
+/* ---------- L2: current state map with planted mistakes ---------- */
+function vsmFamilyA(d, wrong) {
+  const ta = LN.Ta(d.shifts, 8, d.brk), D = d.D, s = d.stock;
+  const I = {
+    dem: { ok: `${f0(D)} pc/day`, bad: `${f0(D / d.shifts)} pc/day`, why: `That is per shift; the customer box shows daily demand: ${f0(D)} pc/day.` },
+    ta: { ok: `Ta = ${f0(ta)} min/day`, bad: `Ta = ${f0(d.shifts * 480)} min/day`, why: `Breaks are not available time: ${d.shifts} × (480 − ${d.brk}) = ${f0(ta)} min/day.` },
+    sup: { ok: 'Weekly', bad: 'Daily', why: 'The supplier delivers weekly.' },
+    ship: { ok: 'Daily', bad: 'Weekly', why: 'The company ships to customers daily.' },
+    plan: { ok: 'Weekly plan', bad: 'Daily plan', why: 'Production planning sends a weekly plan to each process; only shipping gets a daily schedule.' },
+    opM: { ok: '1 operator', bad: '2 operators', why: 'One machine and one operator per stage.' },
+    opA: { ok: '1 operator', bad: '2 operators', why: 'One machine and one operator per stage.' },
+    dM: { ok: [`C/T ${d.ct[0]} s`, `C/O ${d.co} min`, 'A 95%'], bad: [`C/T ${d.ct[0]} s`, 'C/O 0 min', 'A 95%'], why: `Machining is the only stage with a changeover: ${d.co} min.` },
+    dH: { ok: [`C/T ${d.ct[1]} s`, 'C/O 0 min', 'A 95%'], bad: [`C/T ${d.ct[1]} s`, `C/O ${d.co} min`, 'A 95%'], why: 'Heat treatment has no changeover.' },
+    dA: { ok: [`C/T ${d.ct[2]} s`, 'C/O 0 min', 'A 100%'], bad: [`C/T ${d.ct[2]} s`, 'C/O 0 min', 'A 95%'], why: 'Assembly availability is 100%.' },
+    iR: { ok: `${f0(d.rm * D)} pc`, bad: `${f0(d.rm * D / 2)} pc`, why: `${d.rm} days of requirement × ${f0(D)} pc/day = ${f0(d.rm * D)} pc.` },
+    t1: { ok: `${f2(s[0] / D)} dd`, bad: `${f2(s[0] / ta)} dd`, why: `Inventory days = stock / daily demand: ${f0(s[0])}/${f0(D)} = ${f2(s[0] / D)}, not divided by T<sub>a</sub>.` },
+    t2: { ok: `${f2(s[1] / D)} dd`, bad: `${f2(s[1] / ta)} dd`, why: `${f0(s[1])}/${f0(D)} = ${f2(s[1] / D)} days.` },
+    t3: { ok: `${f2(s[2] / D)} dd`, bad: `${f2(s[2] / ta)} dd`, why: `${f0(s[2])}/${f0(D)} = ${f2(s[2] / D)} days.` },
+  };
+  const T = id => { const it = I[id], v = wrong.has(id) ? it.bad : it.ok; return v; };
+  const item = (id, x, y, w, h, anchor) => { const v = T(id); const lines = Array.isArray(v) ? v : [v]; const tx = anchor === 'middle' ? x + w / 2 : x + 6;
+    return `<g class="it" data-id="${id}" tabindex="0" role="button" aria-label="${lines.join(', ')}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/>${lines.map((t, i) => `<text x="${tx}" y="${y + 15 + i * 16}" text-anchor="${anchor || 'start'}">${t}</text>`).join('')}</g>`; };
+  const proc = (x, name, opId) => `<rect class="bx" x="${x}" y="186" width="150" height="44"/><text class="h" x="${x + 75}" y="203" text-anchor="middle">${name}</text>` + (opId ? item(opId, x + 30, 208, 90, 20, 'middle') : `<text class="m" x="${x + 75}" y="223" text-anchor="middle">1 operator</text>`) + `<rect class="db" x="${x}" y="236" width="150" height="58"/>`;
+  const tri = x => `<path class="tri" d="M${x},178 l14,24 h-28 z"/><text class="m" x="${x}" y="198" text-anchor="middle">I</text>`;
+  let s2 = `<svg class="vsm" viewBox="0 0 1000 440" role="group" aria-label="Current state map, family A">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+  <rect class="bx" x="20" y="20" width="140" height="44"/><text class="h" x="90" y="47" text-anchor="middle">Supplier</text>
+  <rect class="bx" x="380" y="20" width="200" height="44"/><text class="h" x="480" y="39" text-anchor="middle">Production control</text><text class="m" x="480" y="56" text-anchor="middle">MRP</text>
+  <rect class="bx" x="830" y="14" width="150" height="84"/><text class="h" x="905" y="32" text-anchor="middle">Customers</text>
+  <path class="info" d="M830,42 H580" marker-end="url(#ah)"/><text class="m" x="705" y="36" text-anchor="middle">Daily orders · forecast 30/60/90</text>
+  <path class="info" d="M380,42 H160" marker-end="url(#ah)"/><text class="m" x="270" y="36" text-anchor="middle">Forecast 30/60 · weekly orders</text>
+  <path class="info" d="M480,64 V100 H215 V182" marker-end="url(#ah)"/><path class="info" d="M480,100 H675 V182" marker-end="url(#ah)"/><path class="info" d="M445,100 V182" marker-end="url(#ah)"/>
+  <path class="info" d="M560,64 V130 H860 V182" marker-end="url(#ah)"/><text class="m" x="790" y="124" text-anchor="middle">Daily plan</text>
+  <path class="ln" d="M90,64 V150 H60 V172" marker-end="url(#ah)"/>
+  <path class="ln" d="M920,186 V100" marker-end="url(#ah)"/>
+  <rect class="bx" x="820" y="186" width="120" height="44"/><text class="h" x="880" y="213" text-anchor="middle">Shipping</text>
+  ${tri(60)}${tri(320)}${tri(550)}${tri(780)}
+  ${proc(140, 'Machining', 'opM')}${proc(370, 'Heat treatment', null)}${proc(600, 'Assembly', 'opA')}
+  <path class="ln" d="M74,198 H138" marker-end="url(#ah)"/><path class="ln" d="M290,208 H306" marker-end="url(#ah)"/><path class="ln" d="M334,208 H368" marker-end="url(#ah)"/><path class="ln" d="M520,208 H536" marker-end="url(#ah)"/><path class="ln" d="M564,208 H598" marker-end="url(#ah)"/><path class="ln" d="M750,208 H766" marker-end="url(#ah)"/><path class="ln" d="M794,208 H818" marker-end="url(#ah)"/>
+  <path class="ln" d="M20,370 H100 V400 H290 V370 H350 V400 H520 V370 H580 V400 H750 V370 H810"/>
+  <text class="m" x="215" y="420" text-anchor="middle">${d.ct[0]} s</text><text class="m" x="445" y="420" text-anchor="middle">${d.ct[1]} s</text><text class="m" x="675" y="420" text-anchor="middle">${d.ct[2]} s</text>
+  <text class="m" x="60" y="362" text-anchor="middle">${d.rm} dd</text>`;
+  s2 += item('dem', 830, 38, 150, 22, 'middle') + item('ta', 830, 62, 150, 22, 'middle') + item('plan', 230, 102, 100, 22, 'middle') + item('sup', 96, 100, 64, 22, 'middle') + item('ship', 926, 130, 64, 22, 'middle');
+  s2 += item('dM', 140, 236, 150, 56) + item('dH', 370, 236, 150, 56) + item('dA', 600, 236, 150, 56);
+  s2 += item('iR', 20, 222, 80, 22, 'middle');
+  s2 += item('t1', 280, 340, 80, 22, 'middle') + item('t2', 510, 340, 80, 22, 'middle') + item('t3', 735, 340, 90, 22, 'middle');
+  s2 += `<text class="m" x="320" y="250" text-anchor="middle">${f0(s[0])} pc</text><text class="m" x="550" y="250" text-anchor="middle">${f0(s[1])} pc</text><text class="m" x="785" y="250" text-anchor="middle">${f0(s[2])} pc</text></svg>`;
+  return { svg: s2, I };
+}
+function spotMistakes(L, p, o) {
+  const q = L.register();
+  const box = el('div', { class: 'q' }, el('div', { class: 'qn' }, 'Map check'), el('div', { class: 'prompt', html: o.prompt }));
+  const wrap = el('div', { class: 'vsmwrap', html: o.svg });
+  const picked = new Set(); let done = false;
+  const toggle = g => { if (done) return; const id = g.dataset.id; if (picked.has(id)) { picked.delete(id); g.classList.remove('pick'); } else { picked.add(id); g.classList.add('pick'); } cnt.textContent = `${picked.size} flagged`; };
+  wrap.querySelectorAll('.it').forEach(g => { g.addEventListener('click', () => toggle(g)); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(g); } }); });
+  const cnt = el('span', { class: 'small mono muted' }, '0 flagged');
+  const btn = el('button', { class: 'btn small' }, 'Check the map'); const fb = el('div');
+  btn.onclick = () => {
+    if (done) return; done = true; btn.disabled = true;
+    let hit = 0, fa = 0;
+    wrap.querySelectorAll('.it').forEach(g => { const id = g.dataset.id, bad = o.wrong.has(id), pk = picked.has(id); g.classList.remove('pick'); if (bad && pk) { g.classList.add('hit'); hit++; } else if (bad) g.classList.add('miss'); else if (pk) { g.classList.add('false'); fa++; } });
+    const pts = hit === o.wrong.size && fa === 0 ? 2 : hit >= o.wrong.size - 2 && fa <= 1 ? 1 : 0;
+    fb.append(el('div', { class: 'msg ' + (pts === 2 ? 'ok' : pts ? 'info' : 'no'), html: `<b>${hit} of ${o.wrong.size} mistakes found, ${fa} false alarm${fa === 1 ? '' : 's'}.</b> Green = found, dashed = missed, red = it was right.` }),
+      el('div', { class: 'sol', html: '<span class="eyebrow">The planted mistakes</span><ul class="fixlist">' + [...o.wrong].map(id => `<li><b>${[].concat(o.I[id].bad).join(' · ')}</b> → ${[].concat(o.I[id].ok).join(' · ')}. ${o.I[id].why}</li>`).join('') + '</ul>' }));
+    L.resolve(q, pts, 'Current state map');
+  };
+  box.append(el('p', { class: 'small muted' }, 'Tap the labels you think are wrong (tap again to unflag). On a phone, scroll the map sideways.'), wrap, el('div', { class: 'row' }, btn, cnt), fb);
+  p.append(box);
+}
+function buildL2(p, fresh) {
+  const L = level('l2', p);
+  const d = fresh ? { D: pick([300, 360, 400, 450, 500, 600]), shifts: 2, brk: pick([30, 40]), rm: pick([5, 8, 10, 12]), ct: [pick([85, 90, 95]), pick([70, 80]), pick([100, 105, 110])], co: pick([8, 10, 15]) } : { D: 450, shifts: 2, brk: 30, rm: 10, ct: [95, 80, 105], co: 10 };
+  d.stock = fresh ? [rnd(3, 12) * 250, rnd(6, 16) * 250, rnd(25, 50) * 250] : [1500, 3200, 10430];
+  const pool = ['dem', 'ta', 'sup', 'ship', 'plan', 'opM', 'opA', 'dM', 'dH', 'dA', 'iR', 't1', 't2', 't3'];
+  const wrong = new Set(fresh ? shuffle(pool).slice(0, 5) : ['ta', 'sup', 'dH', 'opA', 't3']);
+  const ta = LN.Ta(d.shifts, 8, d.brk), D = d.D;
+  caseBox(p, `<p><b>Family A</b>, 68 low-volume variants, average demand <b>${f0(D)} pc/day</b>. Two 8-hour shifts with a ${d.brk}-minute break each. Machining → heat treatment → assembly → finished goods warehouse, one machine and one operator per stage, a stock in front of each stage.</p>
+  <div class="tbl"><table><thead><tr><th>Stage</th><th>C/T</th><th>C/O</th><th>A</th><th>Stock downstream</th></tr></thead><tbody>
+  <tr><td>Machining</td><td>${d.ct[0]} s</td><td>${d.co} min</td><td>95%</td><td>${f0(d.stock[0])}</td></tr><tr><td>Heat treatment</td><td>${d.ct[1]} s</td><td>0</td><td>95%</td><td>${f0(d.stock[1])}</td></tr><tr><td>Assembly</td><td>${d.ct[2]} s</td><td>0</td><td>100%</td><td>${f0(d.stock[2])}</td></tr></tbody></table></div>
+  <p>Raw material for <b>${d.rm} days</b> in front of machining. Customers send forecasts monthly and orders daily; the company ships daily. Planning issues a weekly plan per process and a daily plan for shipping; the supplier gets forecasts and weekly order confirmations and delivers weekly.</p>`);
+  const m = vsmFamilyA(d, wrong);
+  spotMistakes(L, p, { prompt: `An intern drew this current state map. <b>${wrong.size} labels are wrong.</b> Flag them.`, svg: m.svg, I: m.I, wrong });
+  Q(L, p, { topic: 'Current state map', prompt: 'Available time T<sub>a</sub> per day?', answer: ta, abs: 0.5, dp: 0, unit: 'min/day', hint: 'Shifts × (shift length − break).', solution: `<div class="formula">${d.shifts} × (8 × 60 − ${d.brk}) = ${f0(ta)} min/day</div>` });
+  Q(L, p, { topic: 'Current state map', prompt: 'Raw material stock in pieces?', answer: d.rm * D, abs: 0.5, dp: 0, unit: 'pc', hint: 'Days of requirement × daily demand.', solution: `<div class="formula">${d.rm} × ${f0(D)} = ${f0(d.rm * D)} pc</div>` });
+  Q(L, p, { topic: 'Timeline', prompt: 'Days of finished goods on the timeline?', answer: d.stock[2] / D, tol: 0.005, dp: 2, unit: 'days', hint: 'Stock / daily demand.', solution: `<div class="formula">${f0(d.stock[2])}/${f0(D)} = ${f2(d.stock[2] / D)} days</div>` });
+  const lt = d.rm + d.stock.reduce((a, b) => a + b, 0) / D, va = d.ct.reduce((a, b) => a + b, 0);
+  Q(L, p, { topic: 'Timeline', prompt: 'Total lead time (throughput time) of the value stream?', answer: lt, tol: 0.003, dp: 2, unit: 'days', hint: 'Add the days of every inventory, raw material included.', solution: `<div class="formula">${d.rm} + ${d.stock.map(x => f2(x / D)).join(' + ')} = ${f2(lt)} days</div>` });
+  Q(L, p, { topic: 'Timeline', prompt: 'Value-added time on the timeline?', answer: va, abs: 0.5, dp: 0, unit: 's', hint: 'Sum of the cycle times.', solution: `<div class="formula">${d.ct.join(' + ')} = ${va} s, against ${f1(lt)} days of lead time</div>` });
+  OG.mcq(L, p, { topic: 'Current state map', prompt: 'Which waste dominates this map?',
+    options: [{ t: 'Inventory: weeks of stock for minutes of work', ok: true }, { t: 'Defects', why: 'No scrap or rework is given.' }, { t: 'Over-processing', why: 'Nothing points to it; look at the timeline.' }] });
+}
+
+/* ---------- L3 parallel branches ---------- */
+function buildL3(p, fresh) {
+  const L = level('l3', p);
+  const D = fresh ? pick([1200, 1500, 1800, 2000]) : 1800, rmD = fresh ? pick([10, 12, 13, 15]) : 13;
+  const sP = fresh ? rnd(8, 14) * D / 1 | 0 : 20000, sC = fresh ? rnd(3, 6) * 2 * D : 21600, sW = fresh ? Math.round(D * pick([1.5, 2, 2.5])) : 4000, sD = fresh ? Math.round(D * pick([2, 3])) : 5000, sF = fresh ? Math.round(D * pick([12, 15, 18])) : 30000;
+  const ct = fresh ? { p: pick([3, 4, 5]), c: pick([8, 10]), w: 10, d: 12, f: 23 } : { p: 4, c: 10, w: 10, d: 12, f: 23 };
+  caseBox(p, `<p><b>Family B</b>: demand <b>${f0(D)} pc/day</b>. A press (metal foil) and a cutter (pipes, <b>2 pipes per product</b>) work in parallel and feed welding, then drilling and finishing. Raw material: <b>${rmD} days</b> of foil in front of the press and ${rmD} days of pipes in front of the cutter.</p>
+  <div class="tbl"><table><thead><tr><th>Stage</th><th>C/T</th><th>Stock downstream</th></tr></thead><tbody>
+  <tr><td>Press</td><td>${ct.p} s/pc</td><td>${f0(sP)} pc</td></tr><tr><td>Cutter</td><td>${ct.c} s/component</td><td>${f0(sC)} components</td></tr><tr><td>Welding</td><td>${ct.w} s</td><td>${f0(sW)}</td></tr><tr><td>Drilling</td><td>${ct.d} s</td><td>${f0(sD)}</td></tr><tr><td>Finishing</td><td>${ct.f} s</td><td>${f0(sF)}</td></tr></tbody></table></div>`);
+  Q(L, p, { topic: 'Current state map', prompt: 'Raw material stock of pipes in front of the cutter, in components?', answer: rmD * 2 * D, abs: 0.5, dp: 0, unit: 'components', hint: 'Days × daily demand × components per product.', solution: `<div class="formula">${rmD} × 2 × ${f0(D)} = ${f0(rmD * 2 * D)} components</div>` });
+  Q(L, p, { topic: 'Timeline', prompt: 'Days of stock downstream of the cutter?', answer: sC / (2 * D), tol: 0.005, dp: 2, unit: 'days', hint: 'The cutter\'s stock is in components: divide by the daily usage of components.', solution: `<div class="formula">${f0(sC)} / (2 × ${f0(D)}) = ${f2(sC / (2 * D))} days</div>` });
+  const bP = rmD + sP / D, bC = rmD + sC / (2 * D);
+  Q(L, p, { topic: 'Critical path', prompt: 'Lead time of the press branch up to welding (C/T negligible)?', answer: bP, tol: 0.003, dp: 2, unit: 'days', hint: 'Raw material days + days downstream of the press.', solution: `<div class="formula">${rmD} + ${f0(sP)}/${f0(D)} = ${f2(bP)} days (cutter branch: ${rmD} + ${f2(sC / (2 * D))} = ${f2(bC)} days)</div>` });
+  OG.mcq(L, p, { topic: 'Critical path', prompt: 'Which branch goes on the timeline?', keepOrder: true,
+    options: [{ t: `The press branch (${f2(bP)} days)`, ok: bP >= bC, why: bP >= bC ? '' : 'Compare the two branch lead times.' }, { t: `The cutter branch (${f2(bC)} days)`, ok: bC > bP, why: bC > bP ? '' : 'Compare the two branch lead times.' }, { t: 'The average of the two', why: 'The timeline follows the critical (longest) path.' }] });
+  const crit = bP >= bC, lt = (crit ? bP : bC) + (sW + sD + sF) / D, va = (crit ? ct.p : ct.c) + ct.w + ct.d + ct.f;
+  Q(L, p, { topic: 'Timeline', prompt: 'Total lead time of the value stream?', answer: lt, tol: 0.003, dp: 2, unit: 'days', hint: 'Critical branch + welding, drilling and finishing stocks.', solution: `<div class="formula">${f2(crit ? bP : bC)} + ${f2(sW / D)} + ${f2(sD / D)} + ${f2(sF / D)} = ${f2(lt)} days</div>` });
+  Q(L, p, { topic: 'Timeline', prompt: 'Value-added time on the timeline?', answer: va, abs: 0.5, dp: 0, unit: 's', hint: 'Use the C/T of the critical branch, then the downstream stages.', solution: `<div class="formula">${crit ? ct.p : ct.c} + ${ct.w} + ${ct.d} + ${ct.f} = ${va} s</div>` });
+}
+
+/* ---------- L4 EPE ---------- */
+function buildL4(p, fresh) {
+  const L = level('l4', p);
+  const a = fresh ? { ct: pick([80, 90, 95]), A: pick([0.9, 0.95]), D: pick([400, 450, 500]), n: pick([40, 55, 68]), co: pick([8, 10, 12]), Ta: 900 } : { ct: 95, A: 0.95, D: 450, n: 68, co: 10, Ta: 900 };
+  const ea = LN.epe(a);
+  caseBox(p, `<p><b>Family A machining</b>: C/T ${a.ct} s, C/O ${a.co} min, A ${pct(a.A)}, demand ${a.D} pc/day across <b>${a.n} variants</b>, T<sub>a</sub> = 900 min/day. Management wants every stage able to make <b>all variants every day</b> (EPE = 1).</p>`);
+  Q(L, p, { topic: 'EPE', prompt: 'Minutes needed per day to make every variant daily (T<sub>p</sub> + T<sub>s</sub>)?', answer: ea.needDaily, tol: 0.003, dp: 0, unit: 'min/day',
+    hint: 'T<sub>p</sub> = (C/T / A) × D in minutes; T<sub>s</sub> = variants × C/O.', solution: `<div class="formula">(${a.ct}/60/${a.A}) × ${a.D} + ${a.n} × ${a.co} = ${f1(ea.tp)} + ${f0(ea.ts)} = ${f0(ea.needDaily)} min/day ${ea.feasibleDaily ? '≤' : '&gt;'} 900</div>` });
+  const xa = LN.maxCO(a, 1);
+  Q(L, p, { topic: 'SMED', prompt: 'Maximum changeover time for EPE = 1?', answer: xa, tol: 0.012, dp: 2, unit: 'min/setup',
+    hint: '1·T<sub>p</sub> + x·n ≤ 1·T<sub>a</sub>.', solution: `<div class="formula">x ≤ (900 − ${f1(ea.tp)}) / ${a.n} = ${f2(xa)} min → SMED</div>` });
+  const B = fresh ? { D: pick([1500, 1800, 2000]), pCO: pick([90, 120, 150]), cCO: pick([10, 15, 20]), dCO: pick([60, 80, 100]) } : { D: 1800, pCO: 120, cCO: 15, dCO: 100 };
+  const st = { press: { ct: 4, A: 0.8, D: B.D, n: 6, co: B.pCO, Ta: 900, ded: 0.6 }, cut: { ct: 20, A: 1, D: B.D, n: 6, co: B.cCO, Ta: 900, ded: 0.7 }, drill: { ct: 12, A: 0.95, D: B.D, n: 6, co: B.dCO, Ta: 900 } };
+  if (fresh) { let g = 0; while (LN.epe(st.cut).free <= 5 && g++ < 20) { B.D -= 100; ['press', 'cut', 'drill'].forEach(k => st[k].D = B.D); } }
+  const E = { press: LN.epe(st.press), cut: LN.epe(st.cut), drill: LN.epe(st.drill) };
+  caseBox(p, `<p><b>Family B</b>, 6 products, demand <b>${f0(B.D)} pc/day</b>, T<sub>a</sub> = 900 min/day.</p>
+  <div class="tbl"><table><thead><tr><th>Stage</th><th>C/T</th><th>C/O</th><th>A</th><th>Dedicated</th></tr></thead><tbody>
+  <tr><td>Press</td><td>4 s/pc</td><td>${B.pCO} min</td><td>80%</td><td>60%</td></tr><tr><td>Cutter</td><td>10 s/component, 2 per product</td><td>${B.cCO} min</td><td>100%</td><td>70%</td></tr><tr><td>Welding</td><td>10 s</td><td>0</td><td>100%</td><td>100%</td></tr><tr><td>Drilling</td><td>12 s</td><td>${B.dCO} min</td><td>95%</td><td>100%</td></tr><tr><td>Finishing</td><td>23 s</td><td>0</td><td>100%</td><td>100%</td></tr></tbody></table></div>`);
+  Q(L, p, { topic: 'EPE', prompt: 'EPE of the press?', answer: E.press.epe, tol: 0.006, dp: 2, unit: 'days', hint: 'EPE ≥ T<sub>s</sub>/(T<sub>a</sub> − T<sub>p</sub>); the press has only 60% of the time.', solution: `<div class="formula">${epeSol('Press', st.press, E.press)}</div>` });
+  Q(L, p, { topic: 'EPE', prompt: 'EPE of the cutter?', answer: E.cut.epe, tol: 0.006, dp: 2, unit: 'days', hint: 'Two components per product: C/T per product = 2 × 10 s.', solution: `<div class="formula">${epeSol('Cutter', st.cut, E.cut)}</div>` });
+  Q(L, p, { topic: 'EPE', prompt: 'EPE of drilling?', answer: E.drill.epe, tol: 0.006, dp: 2, unit: 'days', hint: 'Fully dedicated.', solution: `<div class="formula">${epeSol('Drilling', st.drill, E.drill)}</div>` });
+  const comp = Math.max(E.press.epe, E.cut.epe, E.drill.epe);
+  Q(L, p, { topic: 'EPE', prompt: 'EPE of the company (volume and mix)?', answer: comp, tol: 0.006, alts: [Math.ceil(comp - 1e-9)], dp: 2, unit: 'days', hint: 'Welding and finishing have no changeover.', solution: `<div class="formula">max(${f2(E.press.epe)}, ${f2(E.cut.epe)}, ${f2(E.drill.epe)}) = ${f2(comp)} days: the most rigid stage sets the pace of the range</div>` });
+}
+
+/* ---------- L5 takt, cells, DECAF ---------- */
+function buildL5(p, fresh) {
+  const L = level('l5', p);
+  const D = fresh ? pick([1500, 1800, 2000]) : 1800, ct = fresh ? { w: pick([8, 10]), d: pick([10, 12]), f: pick([20, 23]) } : { w: 10, d: 12, f: 23 }, co = fresh ? pick([60, 80, 100]) : 100, maxBuf = fresh ? pick([2400, 2700, 3000]) : 2700;
+  const tt = LN.takt(900, 1, D);
+  caseBox(p, `<p>Family B again: <b>${f0(D)} pc/day</b>, T<sub>a</sub> = 900 min/day, 6 products. The press is dedicated 60% of its time, the cutter 70%. Welding (${ct.w} s), drilling (${ct.d} s, C/O ${co} min, A 95%) and finishing (${ct.f} s) are simple, fully dedicated manual machines with one operator each. Management caps every stock at <b>${f0(maxBuf)} pc</b>.</p>`);
+  Q(L, p, { topic: 'Takt time', prompt: 'Takt time for welding, drilling and finishing?', answer: tt, tol: 0.003, dp: 1, unit: 's/pc', hint: 'TT = T<sub>a</sub>/D in seconds.', solution: `<div class="formula">900 × 60 / ${f0(D)} = ${f1(tt)} s/pc</div>` });
+  Q(L, p, { topic: 'Takt time', prompt: 'Takt time of the press (60% dedicated)?', answer: tt * 0.6, tol: 0.003, dp: 1, unit: 's/pc', hint: 'Only the dedicated share of the time counts.', solution: `<div class="formula">900 × 60 × 0.6 / ${f0(D)} = ${f1(tt * 0.6)} s/pc (cutter: ${f1(tt * 0.7)})</div>` });
+  const wct = ct.w + ct.d + ct.f, ops = LN.operators(wct, tt);
+  Q(L, p, { topic: 'Continuous flow', prompt: 'Welding + drilling + finishing in one cell: how many operators?', answer: ops, abs: 0, dp: 0, unit: 'operators', hint: 'Work content / takt, rounded up.', solution: `<div class="formula">WCT = ${wct} s · ${wct}/${f1(tt)} = ${f2(wct / tt)} → ${ops} operators (one saved)</div>` });
+  const loads = ops === 2 ? [ct.w + ct.d, ct.f] : [wct / ops], cellCT = Math.max(...loads);
+  Q(L, p, { topic: 'Continuous flow', prompt: `With ${ops} operators, one runs welding + drilling and the other finishing. Cell C/T?`, answer: cellCT, abs: 0.1, dp: 0, unit: 's/pc', hint: 'The cell runs at its most loaded operator.', solution: `<div class="formula">max(${ct.w} + ${ct.d}, ${ct.f}) = ${cellCT} s/pc · A = 1 × 0.95 × 1 = 0.95 · C/O = ${co} min</div>` });
+  OG.sorter(L, p, { topic: 'DECAF', prompt: 'Check DECAF for the cell. Which condition does each check prove?', buckets: [{ id: 'd', name: 'Dedicated' }, { id: 'c', name: 'Capable' }, { id: 'a', name: 'Available' }, { id: 'f', name: 'Flexible' }],
+    items: [{ t: 'All three machines work only for family B', b: 'd' }, { t: `C/T ${cellCT} s < TT ${f1(tt)} s`, b: 'c' }, { t: `C/T/A = ${f1(cellCT / 0.95)} s < TT`, b: 'a' }, { t: 'EPE within the target the buffers allow', b: 'f' }] });
+  const cell = { ct: cellCT, A: 0.95, D, n: 6, co, Ta: 900 }, ec = LN.epe(cell);
+  Q(L, p, { topic: 'EPE', prompt: 'EPE of the cell?', answer: ec.epe, tol: 0.006, dp: 2, unit: 'days', hint: 'Same formula; the cell inherits drilling\'s changeover.', solution: `<div class="formula">${epeSol('Cell', cell, ec)}</div>` });
+  const target = maxBuf / (2 * D);
+  Q(L, p, { topic: 'Supermarket sizing', prompt: `The cell feeds the finished goods supermarket (external, 2·EPE·D ≤ ${f0(maxBuf)}). EPE target?`, answer: target, tol: 0.005, dp: 2, unit: 'days', hint: 'Solve 2 × EPE × D = maximum buffer.', solution: `<div class="formula">${f0(maxBuf)} / (2 × ${f0(D)}) = ${f2(target)} days</div>` });
+  const x = LN.maxCO(cell, target);
+  Q(L, p, { topic: 'SMED', prompt: 'Maximum cell changeover time for that target?', answer: x, tol: 0.006, dp: 2, unit: 'min/setup', hint: 'EPE·T<sub>p</sub> + x·n ≤ EPE·T<sub>a</sub>.', solution: `<div class="formula">${f2(target)} × (900 − ${f1(ec.tp)}) / 6 = ${f2(x)} min/setup (from ${co}) → SMED</div>` });
+}
+
+/* ---------- L6 supermarkets, pacemaker, levelling ---------- */
+function buildL6(p, fresh) {
+  const L = level('l6', p);
+  const D = fresh ? pick([1500, 1800]) : 1800, maxBuf = fresh ? pick([2400, 2700, 3000]) : 2700, pCO = fresh ? pick([90, 120, 150]) : 120, cCO = fresh ? pick([12, 15]) : 15;
+  const press = { ct: 4, A: 0.8, D, n: 6, co: pCO, Ta: 900, ded: 0.6 }, cut = { ct: 20, A: 1, D, n: 6, co: cCO, Ta: 900, ded: 0.7 };
+  const tIn = maxBuf / (1.5 * D);
+  caseBox(p, `<p>Family B future state. Press and cutter stay shared (60% / 70%), so they cannot join the cell: they feed it through <b>internal supermarkets</b>, capped at <b>${f0(maxBuf)} products</b>. Demand ${f0(D)} pc/day, 6 products, the cutter makes 2 pipes per product. Press C/O today ${pCO} min, cutter ${cCO} min.</p>`);
+  Q(L, p, { topic: 'Supermarket sizing', prompt: 'EPE target for the press so its supermarket stays within the cap?', answer: tIn, tol: 0.005, dp: 2, unit: 'days', hint: 'Internal supermarket = 1.5 × EPE × D.', solution: `<div class="formula">${f0(maxBuf)} / (1.5 × ${f0(D)}) = ${f2(tIn)}</div>` });
+  const tg = fresh ? tIn : 1, xp = LN.maxCO(press, tg), xc = LN.maxCO(cut, tg);
+  Q(L, p, { topic: 'SMED', prompt: `First improvement step: EPE = ${f2(tg)} at the press. Maximum C/O?`, answer: xp, tol: 0.006, dp: 1, unit: 'min/setup', hint: 'EPE·T<sub>p</sub> + 6x ≤ EPE·T<sub>a</sub>, with T<sub>a</sub> = 900 × 60%.', solution: `<div class="formula">${f2(tg)} × (540 − (4/0.8) × ${f0(D)}/60) / 6 = ${f1(xp)} min</div>` });
+  Q(L, p, { topic: 'SMED', prompt: 'And at the cutter?', answer: xc, tol: 0.006, abs: 0.05, dp: 2, unit: 'min/setup', hint: 'T<sub>p</sub> uses 2 × 10 s per product; T<sub>a</sub> = 900 × 70%.', solution: `<div class="formula">${f2(tg)} × (630 − 20 × ${f0(D)}/60) / 6 = ${f2(xc)} min</div>` + (xc <= 0 ? '<p class="small">Zero or below: the cutter needs more dedicated time or a faster cycle before any SMED helps.</p>' : '') });
+  Q(L, p, { topic: 'Supermarket sizing', prompt: 'Supermarket downstream of the cutter, in components?', answer: 2 * maxBuf, abs: 0.5, dp: 0, unit: 'components', hint: 'Same coverage, 2 pipes per product.', solution: `<div class="formula">2 × ${f0(maxBuf)} = ${f0(2 * maxBuf)} components</div>` });
+  const iv = fresh ? pick([3.5, 5]) : 3.5;
+  Q(L, p, { topic: 'Supermarket sizing', prompt: `New agreement: the supplier delivers ${iv === 3.5 ? 'twice a week (7-day week → every 3.5 days)' : 'once a week (every 5 working days)'}. Raw material supermarket of metal foil for the press?`, answer: LN.rawSM(D, iv), abs: 0.5, dp: 0, unit: 'pc', hint: 'Raw material supermarket = 2 × D × time between deliveries.', solution: `<div class="formula">2 × ${f0(D)} × ${iv} = ${f0(LN.rawSM(D, iv))} pc (pipes: × 2)</div>` });
+  if (!fresh) Q(L, p, { topic: 'Timeline', prompt: 'Future throughput time: raw foil 12,600 + press supermarket 2,700 + finished goods 2,700 (all at 1,800/day)?', answer: 10, tol: 0.003, dp: 1, unit: 'days', hint: 'Stock / daily demand, summed along the critical path.', solution: '<div class="formula">7 + 1.5 + 1.5 = 10 days, from 45.78: −78% non-value-added time, with 4 operators instead of 5</div>' });
+  OG.mcq(L, p, { topic: 'Pacemaker', prompt: 'Where is the single scheduling point (pacemaker) of family B\'s future state?',
+    options: [{ t: 'The welding–drilling–finishing cell, which feeds the finished goods supermarket', ok: true }, { t: 'The press, because it is the bottleneck', why: 'In replenishment pull the pacemaker is the process feeding the finished goods supermarket.' }, { t: 'Both press and cutter, scheduled weekly by MRP', why: 'That is the current state: many scheduling points.' }] });
+  OG.mcq(L, p, { topic: 'Levelling', prompt: 'How does the cell know what to make and when?',
+    options: [{ t: 'Kanban from the finished goods supermarket, levelled in volume and mix with a heijunka box', ok: true }, { t: 'A weekly MRP plan per process', why: 'Push: that is what you are replacing.' }, { t: 'It makes whatever has the largest batch', why: 'That rebuilds big batches and stock.' }] });
+  const tt = fresh ? pick([20, 30, 40]) : 30, pack = fresh ? pick([12, 18, 24]) : 18, TaS = 450, pitch = tt * pack / 60;
+  Q(L, p, { topic: 'Levelling', prompt: `Pacemaker takt ${tt} s, containers of ${pack} pieces, ${TaS} min per shift. Pitch (minutes)?`, answer: pitch, tol: 0.003, dp: 1, unit: 'min', hint: 'Pitch = TT × pack size.', solution: `<div class="formula">${tt} × ${pack} = ${tt * pack} s = ${f1(pitch)} min</div>` });
+  Q(L, p, { topic: 'Levelling', prompt: 'How many pitch intervals in a shift (slots in the heijunka box)?', answer: TaS / pitch, tol: 0.003, alts: [Math.floor(TaS / pitch)], dp: 0, unit: 'intervals', hint: 'Time available / pitch.', solution: `<div class="formula">${TaS} / ${f1(pitch)} = ${f1(TaS / pitch)} intervals</div>` });
+  OG.sorter(L, p, { topic: 'Production strategy', prompt: 'Runners, repeaters, strangers: how would you supply each?', buckets: [{ id: 'sm', name: 'Finished goods supermarket (MTS)' }, { id: 'mto', name: 'Build to order (FIFO, sequential pull)' }],
+    items: [{ t: 'Runner: ordered every day, large and stable volume', b: 'sm' }, { t: 'Repeater: ordered often, medium volume', b: 'sm', why: 'kept in the supermarket with smaller stock' }, { t: 'Stranger: ordered rarely, very variable', b: 'mto' }, { t: 'A customised product with an infinite range', b: 'mto' }] });
+}
+
+/* ---------- L7 tractors (LM-EX-2 ex 1) ---------- */
+function buildL7(p, fresh) {
+  const L = level('l7', p);
+  const d = fresh ? { cells: 10, D: pick([40, 50, 60]), w1: pick([150, 160, 170]), w2: pick([130, 140]), ta: 450 } : { cells: 10, D: 50, w1: 160, w2: 140, ta: 450 };
+  caseBox(p, `<p>Tractors assembled in fixed positions: <b>${d.cells} cells</b> in parallel, <b>2 operators</b> per cell working together on one tractor. Two families, demand split 50/50, total <b>${d.D} tractors/day</b>. Work content: <b>${d.w1} min</b> (family 1), <b>${d.w2} min</b> (family 2). T<sub>a</sub> = 7.5 h. Setup at the start of each tractor: 10 min F1→F1, 15 min F2→F2, 60 min between families; both operators do it together.</p>`);
+  const per = d.D / d.cells, n1 = Math.ceil(per / 2), n2 = per - n1;
+  const wc = n1 * d.w1 + n2 * d.w2, ts = (n1 - 1) * 10 + 60 + n2 * 15, need = wc + ts;
+  Q(L, p, { topic: 'Feasibility check', prompt: `Worst case per cell (${n1} F1 + ${n2} F2): minutes of work content plus setups per day, for the whole cell?`, answer: need, tol: 0.003, dp: 0, unit: 'min',
+    hint: `Work content of the ${per} tractors + one setup per tractor: ${n1 - 1} F1→F1, one family change, ${n2} F2→F2 (the course's count).`,
+    solution: `<div class="formula">T<sub>p</sub> = ${n1} × ${d.w1} + ${n2} × ${d.w2} = ${wc} min · T<sub>s</sub> = ${n1 - 1} × 10 + 60 + ${n2} × 15 = ${ts} min<br>${wc} + ${ts} = ${need} min ${need <= 900 ? '≤' : '&gt;'} 2 operators × 450 = 900 min</div><p class="small">Per operator: ${need / 2} ≤ 450 is the same check.</p>` });
+  OG.mcq(L, p, { topic: 'Feasibility check', prompt: 'Is overtime needed today?', keepOrder: true,
+    options: [{ t: need <= 900 ? 'No: the worst-case cell fits in 900 operator-minutes' : 'Yes: the worst-case cell needs more than 900 operator-minutes', ok: true }, { t: need <= 900 ? 'Yes' : 'No', why: 'Compare T<sub>p</sub> + T<sub>s</sub> with 2 × 450.' }] });
+  OG.mcq(L, p, { topic: 'Continuous flow', prompt: 'Operators complain of unbalanced work and logistics struggle to feed 10 cells. The course\'s redesign?',
+    options: [{ t: 'Two dedicated flow lines, one per family, with each operator doing a slice of the work', ok: true, why: 'Demand per family is constant, so splitting does not create imbalance; no more family changes.' }, { t: 'More cells, so each one makes fewer tractors', why: 'It keeps all the coordination problems.' }, { t: 'Bigger batches of the same family in each cell', why: 'Fewer setups, but the cells stay unbalanced and hard to feed.' }] });
+  const half = d.D / 2, tt = d.ta / half, o1 = Math.floor(d.w1 / tt + 1e-9) + 1, o2 = Math.floor(d.w2 / tt + 1e-9) + 1, c1 = d.w1 / o1, c2 = d.w2 / o2;
+  Q(L, p, { topic: 'Takt time', prompt: 'Takt time of each line?', answer: tt, tol: 0.003, dp: 1, unit: 'min/tractor', hint: 'Each line makes half the demand.', solution: `<div class="formula">${d.ta} / ${half} = ${f1(tt)} min</div>` });
+  Q(L, p, { topic: 'Continuous flow', prompt: 'Operators on the family 1 line?', answer: o1, abs: 0, dp: 0, unit: 'operators', hint: 'Work content / TT, rounded up (and never exactly TT per station: setups need some time too).', solution: `<div class="formula">${d.w1}/${f1(tt)} = ${f2(d.w1 / tt)} → ${o1} (line 2: ${d.w2}/${f1(tt)} → ${o2}; ${o1 + o2} in all instead of ${2 * d.cells})</div>` });
+  const x1 = (d.ta - c1 * half) / half, x2 = (d.ta - c2 * half) / half;
+  Q(L, p, { topic: 'SMED', prompt: `Line 1 runs at C/T = ${d.w1}/${o1} = ${f2(c1)} min and does a setup for every tractor (${half} a day). Maximum setup time per station?`, answer: x1, tol: 0.012, abs: 0.005, dp: 2, unit: 'min/setup', hint: 'C/T × units + x × setups ≤ T<sub>a</sub>.', solution: `<div class="formula">(${d.ta} − ${f2(c1)} × ${half}) / ${half} = ${f2(x1)} min (today 10 min over ${o1} stations ≈ ${f2(10 / o1)} each)</div>` });
+  Q(L, p, { topic: 'SMED', prompt: `Line 2: C/T = ${d.w2}/${o2} = ${f2(c2)} min. Maximum setup time?`, answer: x2, tol: 0.012, abs: 0.005, dp: 2, unit: 'min/setup', hint: 'Same check.', solution: `<div class="formula">(${d.ta} − ${f2(c2)} × ${half}) / ${half} = ${f2(x2)} min</div>` });
+}
+
+/* ---------- L8 std + special (LM-EX-2 ex 2) ---------- */
+function buildL8(p, fresh) {
+  const L = level('l8', p);
+  const d = fresh ? { Ds: pick([80, 85]), Dp: pick([10, 15]), var: pick([0.4, 0.6]) } : { Ds: 85, Dp: 15, var: 0.6 };
+  const S = [{ cs: 5, cp: 7, co: 25, A: 0.9, ded: 0.75, sh: 2 }, { cs: 7, cp: 8, co: 5, A: 0.85, ded: 1, sh: 2 }, { cs: 7, cp: 11, co: 10, A: 0.95, ded: 1, sh: 2 }, { cs: 12, cp: 10, co: 5, A: 0.9, ded: 1, sh: 3 }];
+  caseBox(p, `<p>Standard products (4 types, make to stock): <b>${d.Ds}/day</b>. Special products (every unit different, make to order): <b>${d.Dp}/day</b>, made in batches of one at stages 2–4. Stage 1 also makes 5 base components for the specials (on forecast) and 4 for the standards. Shifts of 8 h; stages decoupled by stocks.</p>
+  <div class="tbl"><table><thead><tr><th></th><th>Stage 1</th><th>Stage 2</th><th>Stage 3</th><th>Stage 4</th></tr></thead><tbody>
+  <tr><td>C/T std (min)</td>${S.map(s => `<td>${s.cs}</td>`).join('')}</tr><tr><td>C/T special (min)</td>${S.map(s => `<td>${s.cp}</td>`).join('')}</tr><tr><td>Setup (min)</td>${S.map(s => `<td>${s.co}</td>`).join('')}</tr><tr><td>A</td>${S.map(s => `<td>${pct(s.A)}</td>`).join('')}</tr><tr><td>Dedicated</td>${S.map(s => `<td>${pct(s.ded)}</td>`).join('')}</tr><tr><td>Shifts</td>${S.map(s => `<td>${s.sh}</td>`).join('')}</tr></tbody></table></div>`);
+  const ta1 = 2 * 480 * 0.75, tp1 = (S[0].cp * d.Dp + S[0].cs * d.Ds) / S[0].A, e1 = 9 * 25 / (ta1 - tp1);
+  Q(L, p, { topic: 'EPE', prompt: 'Stage 1 EPE (4 standard + 5 special components, all batched)?', answer: e1, tol: 0.006, dp: 2, unit: 'days', hint: 'T<sub>a</sub> = 960 × 75%; T<sub>p</sub> includes both families; T<sub>s</sub> = 9 × 25.', solution: `<div class="formula">T<sub>a</sub> = 720 · T<sub>p</sub> = (${S[0].cp} × ${d.Dp} + ${S[0].cs} × ${d.Ds})/0.9 = ${f1(tp1)} · EPE ≥ 225/(720 − ${f1(tp1)}) = ${f2(e1)}</div>` });
+  const mx = i => { const s = S[i]; return LN.epeMixed({ Ta: s.sh * 480, A: s.A, std: { ct: s.cs, D: d.Ds, n: 4, co: s.co }, spe: { ct: s.cp, D: d.Dp, setups: d.Dp, co: s.co } }); };
+  const m = [null, mx(1), mx(2), mx(3)];
+  [1, 2, 3].forEach(i => Q(L, p, { topic: 'EPE', prompt: `Stage ${i + 1}: EPE for the standard products, after the ${d.Dp} specials in unit batches?`, answer: m[i].epe, tol: 0.02, alts: [Math.round(m[i].epe * 100) / 100], dp: 2, unit: 'days',
+    hint: 'T<sub>a,std</sub> = T<sub>a</sub> − T<sub>p,spe</sub> − T<sub>s,spe</sub>, then EPE ≥ T<sub>s,std</sub>/(T<sub>a,std</sub> − T<sub>p,std</sub>).',
+    solution: `<div class="formula">T<sub>a</sub> = ${S[i].sh * 480} · T<sub>p,spe</sub> = ${S[i].cp}/${S[i].A} × ${d.Dp} = ${f2(m[i].tpS)} · T<sub>s,spe</sub> = ${d.Dp} × ${S[i].co} = ${m[i].tsS}<br>T<sub>a,std</sub> = ${f2(m[i].taStd)} · T<sub>p,std</sub> = ${S[i].cs}/${S[i].A} × ${d.Ds} = ${f2(m[i].tpStd)} · EPE ≥ ${m[i].tsStd}/(${f2(m[i].taStd)} − ${f2(m[i].tpStd)}) = ${f2(m[i].epe)}</div>` }));
+  Q(L, p, { topic: 'Minimum batch size', prompt: 'Average batch of a standard product at stage 1?', answer: d.Ds * e1 / 4, tol: 0.01, dp: 1, unit: 'pc', hint: 'MBS = D × EPE / variants.', solution: `<div class="formula">${d.Ds} × ${f2(e1)} / 4 = ${f1(d.Ds * e1 / 4)} pc</div>` });
+  /* future state: cell 2+3 */
+  const Dt = d.Ds + d.Dp, ctc = (7 * d.Ds + 11 * d.Dp) / Dt, Ac = 0.85 * 0.95, tt = 960 / Dt;
+  OG.mcq(L, p, { topic: 'Continuous flow', prompt: 'Which stages can form a continuous-flow cell?',
+    options: [{ t: 'Stages 2 and 3', ok: true, why: 'Both dedicated, same 2 shifts. Stage 4 works 3 shifts; stage 1 is shared (75%).' }, { t: 'Stages 3 and 4', why: 'Different shift patterns (2 vs 3): decouple with FIFO or supermarket.' }, { t: 'Stages 1 and 2', why: 'Stage 1 is not dedicated.' }] });
+  Q(L, p, { topic: 'Continuous flow', prompt: 'Cell C/T (weighted by the mix, stage 3 is slower)?', answer: ctc, tol: 0.005, dp: 2, unit: 'min/pc', hint: 'Average of the slower stage\'s C/T, weighted by demand.', solution: `<div class="formula">(7 × ${d.Ds} + 11 × ${d.Dp}) / ${Dt} = ${f2(ctc)} min · TT = 960/${Dt} = ${f2(tt)} · A = 0.85 × 0.95 = ${f3(Ac)}<br>Capable ${f2(ctc)} &lt; ${f2(tt)}; available ${f2(ctc / Ac)} ${ctc / Ac < tt ? '&lt;' : '&gt;'} ${f2(tt)}</div>` });
+  const x = (4 * (960 - 11 / Ac * d.Dp) - 4 * 7 / Ac * d.Ds) / (4 + 4 * d.Dp);
+  Q(L, p, { topic: 'SMED', prompt: `Target: specials daily in batches of one and standards with EPE = 4. Maximum cell setup time x?`, answer: x, tol: 0.012, dp: 2, unit: 'min/setup', hint: '4·T<sub>p,std</sub> + 4x ≤ 4·(960 − x·specials − T<sub>p,spe</sub>).', solution: `<div class="formula">4 × (7/${f3(Ac)}) × ${d.Ds} + 4x ≤ 4 × (960 − ${d.Dp}x − (11/${f3(Ac)}) × ${d.Dp}) → x ≤ ${f2(x)} min</div>` });
+  Q(L, p, { topic: 'Supermarket sizing', prompt: 'Supermarket between the cell and stage 4 for the standards (cell EPE target 4)?', answer: LN.smInt(4, d.Ds), abs: 0.5, dp: 0, unit: 'pc', hint: 'Internal: 1.5 × EPE of the upstream stage × D.', solution: `<div class="formula">1.5 × 4 × ${d.Ds} = ${f0(LN.smInt(4, d.Ds))} pc</div>` });
+  const fifoS = LN.fifo(1, d.Dp / 3);
+  Q(L, p, { topic: 'Supermarket sizing', prompt: 'FIFO lane for the specials between the cell (2 shifts) and stage 4 (3 shifts)?', answer: Math.ceil(fifoS), abs: 0.5, alts: [fifoS], dp: 0, unit: 'pc', hint: 'FIFO = 1.5 × Δshifts × demand per shift (of the faster-working stage).', solution: `<div class="formula">1.5 × 1 × ${d.Dp}/3 = ${f1(fifoS)} → ${Math.ceil(fifoS)} pc</div>` });
+  const psp = d.Dp + 3 * d.var * d.Dp;
+  Q(L, p, { topic: 'Non-repetitive', prompt: `Special demand varies ±${pct(d.var)} day to day. Pre-shop pool size (3σ logic)?`, answer: psp, abs: 0.5, dp: 0, unit: 'orders', hint: 'PSP = D + 3 × variability × D.', solution: `<div class="formula">${d.Dp} + 3 × ${d.var} × ${d.Dp} = ${f0(psp)} · max PSP time = ${f0(psp)}/${d.Dp} = ${f2(psp / d.Dp)} days; FIFO adds ${Math.ceil(fifoS)}/${d.Dp} = ${f2(Math.ceil(fifoS) / d.Dp)} days</div><p class="small">For the exam the course quotes the maximum PSP time to the customer. (The official average delivery time writes "1 + 0.8 days"; the FIFO time is 0.53.)</p>` });
+}
+
+/* ---------- L9 Shirts Spa (LM-EX-3) ---------- */
+function buildL9(p, fresh) {
+  const L = level('l9', p);
+  const d = fresh ? { D: 1500, cat: 1200, tail: 300, cap: pick([420000, 525000, 630000]), val: 25 } : { D: 1500, cat: 1200, tail: 300, cap: 525000, val: 25 };
+  const st = [30000, 20000, 16000, 10000, 15000, 50000];
+  caseBox(p, `<p><b>Shirts Spa</b>, white shirts: <b>1,500/day</b> (1,200 catalog in 30 variants, 300 tailored). Two shifts of 7.5 h. Five stages, each fed by a stock: cutting (30 s, C/O 10 min, A 90%), collar &amp; cuffs (8 + 20 s, C/O 5 min), finishing (28 s, 2 operators, 50% dedicated, A 95%), buttons (10 × 3 s), packaging (35 s, 2 operators, 60% dedicated, 15 min to switch tailored ↔ catalog).</p><p>Stocks: raw fabric ${f0(st[0])}, after cutting ${f0(st[1])}, after collar ${f0(st[2])}, after finishing ${f0(st[3])}, after buttons ${f0(st[4])}, finished ${f0(st[5])}. Tailored: about 100 setups a week at cutting.</p>`);
+  const lt = st.reduce((a, b) => a + b, 0) / d.D;
+  Q(L, p, { topic: 'Timeline', prompt: 'Current lead time?', answer: lt, tol: 0.003, dp: 1, unit: 'days', hint: 'Every stock / 1,500.', solution: `<div class="formula">${st.map(x => f2(x / 1500)).join(' + ')} = ${f2(lt)} days · VA = 30 + 28 + 28 + 30 + 35 = 151 s</div>` });
+  Q(L, p, { topic: 'Takt time', prompt: 'Takt time of the packaging stage (60% dedicated)?', answer: 21.6, tol: 0.003, dp: 1, unit: 's', hint: 'T<sub>a</sub> × dedication / D.', solution: '<div class="formula">900 × 60 × 0.6 / 1500 = 21.6 s (cutting, collar, buttons: 36 s; finishing: 18 s)</div>' });
+  OG.mcq(L, p, { topic: 'Continuous flow', prompt: 'Finishing has 2 operators at 50% for this family. What makes a cell possible?',
+    options: [{ t: 'Dedicate one finishing operator fully to white shirts: same capacity (900 min), now dedicated', ok: true }, { t: 'Dedicate one packaging operator fully: 900 min instead of 1,080', ok: false, why: 'Packaging needs 1,080 min: one operator cannot replace two at 60%, at least in the short term.' }, { t: 'Nothing: shared stages can join a cell as they are', why: 'D of DECAF: the cell needs dedicated resources.' }] });
+  const Ac = 0.9 * 0.95, ct = 30;
+  Q(L, p, { topic: 'Continuous flow', prompt: 'Cell cutting + collar + finishing + buttons (4 operators): availability?', answer: Ac, tol: 0.002, alsoPct: true, dp: 3, hint: 'Product of the availabilities.', solution: `<div class="formula">0.90 × 1 × 0.95 × 1 = ${f3(Ac)} · C/T = max(30, 28, 28, 30) = 30 s · 30/0.855 = 35.1 &lt; 36 → capable and available</div>` });
+  const tpC = ct / Ac * 1200 / 60, tpT = ct / Ac * 300 / 60, epeNow = 50 / (900 - 200 - tpT - tpC);
+  OG.mcq(L, p, { topic: 'EPE', prompt: 'With C/O = 10 min (5 sizes for catalog, 20 tailored setups a day), is the cell flexible?', keepOrder: true,
+    options: [{ t: 'No: T<sub>a</sub> − tailored time − catalog time is negative, so the EPE is negative: volume and mix do not fit'.replace(/<\/?sub>/g, ''), ok: true, why: `900 − 200 − ${f1(tpT)} − ${f1(tpC)} = ${f1(900 - 200 - tpT - tpC)} min → EPE = ${f2(epeNow)}. (The official slide prints −0.03; the arithmetic gives ${f2(epeNow)}. Same conclusion.)` }, { t: 'Yes: EPE ≈ 1 day', why: 'Do the subtraction first.' }] });
+  const target = d.cap / (d.val * 3.5 * d.cat);
+  Q(L, p, { topic: 'Supermarket sizing', prompt: `Stock of catalog shirts may tie up at most €${f0(d.cap)} (€${d.val} each); stock = internal 1.5·EPE·D + external 2·EPE·D. EPE target?`, answer: target, tol: 0.005, dp: 2, unit: 'days', hint: '€ cap = value × 3.5 × EPE × D<sub>catalog</sub>.', solution: `<div class="formula">${f0(d.cap)} / (${d.val} × 3.5 × 1200) = ${f2(target)} days</div>` });
+  const x = (target * (900 - tpT) - target * tpC) / (target + 100);
+  Q(L, p, { topic: 'SMED', prompt: 'Maximum cell changeover to reach it (5 catalog setups per EPE cycle, 20 tailored setups a day)?', answer: x, tol: 0.012, dp: 2, unit: 'min/setup', hint: 'EPE·T<sub>p,cat</sub> + 5x ≤ EPE·(T<sub>a</sub> − 20x − T<sub>p,tail</sub>).', solution: `<div class="formula">${f2(target)} × ${f1(tpC)} + 5x ≤ ${f2(target)} × (900 − 20x − ${f1(tpT)}) → x ≤ ${f2(x)} min (from 10)</div>` });
+  const ePack = 15 / (540 - 15 - 17.5 * 300 / 60 - 17.5 * 1200 / 60);
+  Q(L, p, { topic: 'EPE', prompt: 'Packaging EPE (one 15-min switch per cycle, C/T 35 s / 2 operators = 17.5 s, T<sub>a</sub> = 540 min)?', answer: ePack, tol: 0.03, alts: [0.17], dp: 2, unit: 'days', hint: 'T<sub>a</sub> − T<sub>s</sub> − T<sub>p</sub> of both families.', solution: `<div class="formula">15 / (540 − 15 − 87.5 − 350) = ${f2(ePack)}: flexible already, no SMED needed</div>` });
+  Q(L, p, { topic: 'Supermarket sizing', prompt: 'Supermarket between the cell and packaging?', answer: LN.smInt(target, 1200), tol: 0.003, dp: 0, unit: 'shirts', hint: '1.5 × cell EPE × catalog demand.', solution: `<div class="formula">1.5 × ${f2(target)} × 1200 = ${f0(LN.smInt(target, 1200))}</div>` });
+  Q(L, p, { topic: 'Supermarket sizing', prompt: 'Finished goods supermarket after packaging?', answer: LN.smExt(0.17, 1200), tol: 0.012, alts: [LN.smExt(ePack, 1200)], dp: 0, unit: 'shirts', hint: '2 × packaging EPE × catalog demand.', solution: `<div class="formula">2 × 0.17 × 1200 = 408 shirts</div>` });
+  Q(L, p, { topic: 'Supermarket sizing', prompt: 'FIFO for tailored shirts between the cell (100%) and packaging (60%)?', answer: 1.5 * 0.4 * 300, abs: 0.5, dp: 0, unit: 'shirts', hint: 'FIFO = 1.5 × Δdedication × demand.', solution: '<div class="formula">1.5 × (1 − 0.6) × 300 = 180 shirts</div>' });
+  OG.mcq(L, p, { topic: 'Non-repetitive', prompt: 'The company collects a week of tailored orders and releases them on Monday. In lean terms this is…',
+    options: [{ t: 'A pre-shop pool: it releases a levelled volume and mix to the cell, the pacemaker for tailored shirts', ok: true }, { t: 'A kanban loop', why: 'Kanban replenishes stock; tailored shirts are made to order.' }, { t: 'Pure waste to remove', why: 'It protects the flow from demand variability.' }] });
+}
+
+/* ---------- L10 machining area (LM-EX-4, unofficial) ---------- */
+function buildL10(p, fresh) {
+  const L = level('l10', p);
+  const d = fresh ? { D: pick([1000, 1100, 1200]), batch: pick([20, 25]) } : { D: 1200, batch: 20 };
+  const S = [{ n: 'Drilling', ct: 15, co: 10, A: 0.9, sh: 1, setups: 10 }, { n: 'Milling', ct: 60, co: 10, A: 0.95, sh: 3, setups: 60 }, { n: 'Surface finishing', ct: 18, co: 6, A: 0.95, sh: 1, setups: 3 }, { n: 'Test', ct: 20, co: 8, A: 0.95, sh: 1, setups: 2 }];
+  caseBox(p, `<p>A machining area: <b>${f0(d.D)} items/day</b>, all <b>60 variants every day</b> (10 shapes × 3 materials × 2 sizes). Drilling changes over on shape, milling on every variant (10 min per parameter changed, one at a time), surface finishing on material, test on size. Shifts are 8 h net; milling runs 3 shifts, the others 1. Two weeks of stock in front of drilling.</p>
+  <div class="tbl"><table><thead><tr><th>Stage</th><th>C/T</th><th>C/O</th><th>A</th><th>Shifts</th></tr></thead><tbody>${S.map(s => `<tr><td>${s.n}</td><td>${s.ct} s</td><td>${s.co} min</td><td>${pct(s.A)}</td><td>${s.sh}</td></tr>`).join('')}</tbody></table></div>
+  <p class="small">This exercise has no official solution: the answers below are the game's own, using the course formula.</p>`);
+  OG.mcq(L, p, { unofficial: true, topic: 'EPE', prompt: 'How many 10-minute setups does milling need to run all 60 variants once?',
+    options: [{ t: '60: sequence the variants so each change touches only one parameter', ok: true, why: 'Snake order (size inside material inside shape) changes one parameter per variant.' }, { t: '180: three parameters for each of the 60 variants', why: 'Only the parameters that actually change need a setup.' }, { t: '15: 10 shapes + 3 materials + 2 sizes', why: 'Milling sets up at every variant change.' }] });
+  const E = S.map(s => LN.epe({ ct: s.ct, A: s.A, D: d.D, n: s.setups, co: s.co, Ta: s.sh * 480 }));
+  E.forEach((e, i) => Q(L, p, { unofficial: true, topic: 'EPE', prompt: `${S[i].n}: minimum EPE?`, answer: e.epe, tol: 0.008, dp: 2, unit: 'days', hint: `n = ${S[i].setups} setups per cycle; T<sub>a</sub> = ${S[i].sh * 480} min.`, solution: `<div class="formula">${epeSol(S[i].n, { ct: S[i].ct, A: S[i].A, D: d.D, n: S[i].setups, co: S[i].co, Ta: S[i].sh * 480 }, e)}</div>` }));
+  const x = LN.maxCO({ ct: 60, A: 0.95, D: d.D, n: 60, co: 10, Ta: 1440 }, 1);
+  Q(L, p, { unofficial: true, topic: 'SMED', prompt: `Assembly wants batches of ${d.batch}. ${f0(d.D)}/${d.batch} = ${f0(d.D / d.batch)} batches a day. If that means every variant every day (EPE = 1), maximum milling setup per change?`, answer: x, tol: 0.012, dp: 2, unit: 'min', hint: 'Milling is the only stage above EPE 1.', solution: `<div class="formula">(1440 − ${f1(E[1].tp)}) / 60 = ${f2(x)} min per change (from 10): SMED on milling; the other stages already have EPE &lt; 1</div>` });
+  OG.reflect(L, p, { unofficial: true, topic: 'Future state', prompt: 'Sketch the minimal future state for this area.',
+    model: '<p>Milling is the constraint: run SMED on it (to under 3 minutes per change) and sequence variants so each change touches one parameter. Drilling, finishing and test already reach EPE below 1, so leave them decoupled by small supermarkets sized 1.5 × EPE × D. Milling works 3 shifts and the others 1, so no continuous flow across them: use FIFO or supermarkets. The pacemaker is the last stage (test), pulled by kanban from the assembly-side warehouse in batches of the agreed size; cut the two weeks of raw stock to match the new supplier interval.</p>' });
+}
+
+/* ---------- L11 variability and beyond ---------- */
+function buildL11(p, fresh) {
+  const L = level('l11', p);
+  const n = fresh ? pick([4, 5, 6]) : 5, xb = fresh ? pick([20, 50, 120]) : 50, rb = fresh ? pick([2, 4, 6]) : 4, lim = LN.limits(xb, rb, n);
+  caseBox(p, `<p>A process is sampled in subgroups of <b>n = ${n}</b>. Grand mean X̄ = <b>${xb}</b>, average range R̄ = <b>${rb}</b>. Factors for n = ${n}: A<sub>2</sub> = ${lim.A2}, D<sub>4</sub> = ${lim.D4}, D<sub>3</sub> = ${lim.D3}.</p>`);
+  Q(L, p, { topic: 'Control charts', prompt: 'Upper control limit of the X̄ chart?', answer: lim.UCLx, tol: 0.0005, dp: 2, hint: 'UCL = X̄ + A<sub>2</sub>R̄.', solution: `<div class="formula">${xb} + ${lim.A2} × ${rb} = ${f3(lim.UCLx)} · LCL = ${f3(lim.LCLx)}</div>` });
+  Q(L, p, { topic: 'Control charts', prompt: 'Upper control limit of the R chart?', answer: lim.UCLr, tol: 0.001, dp: 2, hint: 'UCL<sub>R</sub> = D<sub>4</sub>R̄.', solution: `<div class="formula">${lim.D4} × ${rb} = ${f3(lim.UCLr)} · LCL<sub>R</sub> = ${lim.D3} × ${rb} = ${f2(lim.LCLr)}</div>` });
+  OG.sorter(L, p, { topic: 'Variability', prompt: 'Common cause or special cause?', buckets: [{ id: 'c', name: 'Common cause' }, { id: 's', name: 'Special cause' }],
+    items: [{ t: 'Small random spread of fill weights, all within the limits', b: 'c' }, { t: 'A point beyond the upper control limit', b: 's' }, { t: '9 points in a row on one side of the centre line', b: 's' }, { t: 'The normal behaviour of a stable system', b: 'c' }, { t: 'A new batch of raw material shifts the mean', b: 's' }] });
+  OG.mcq(L, p, { topic: 'Variability', prompt: 'The process is in statistical control but too variable. Whose job is it to improve it?',
+    options: [{ t: 'Management: it is the system; targets for operators only make them compensate and add variability', ok: true }, { t: 'The operators: give them tighter targets', why: 'The lesson: about 95% of defects come from the system.' }, { t: 'Nobody: in control means good', why: 'In control means predictable, not good enough.' }] });
+  OG.mcq(L, p, { topic: 'Six Sigma', prompt: 'How many defects per million opportunities at six sigma?', keepOrder: true,
+    options: [{ t: '3.4', ok: true }, { t: '233', why: 'That is five sigma.' }, { t: '66,807', why: 'That is three sigma.' }] });
+  OG.sorter(L, p, { topic: 'Non-repetitive', prompt: 'Lean in non-repetitive (MTO/ETO) companies: traditional or lean framework?', buckets: [{ id: 't', name: 'Traditional' }, { id: 'l', name: 'Lean framework' }],
+    items: [{ t: 'Accept every order with a standard delivery time', b: 't' }, { t: 'Release orders to keep the workload in the system constant', b: 'l' }, { t: 'Dispatch to maximise each department\'s efficiency', b: 't' }, { t: 'One single scheduling point, FIFO between stages', b: 'l' }, { t: 'A pre-shop pool buffers market variability upstream', b: 'l' }] });
+  OG.sorter(L, p, { topic: 'Sustainability', prompt: 'Energy in a sustainable VSM: value adding or not?', buckets: [{ id: 'v', name: 'Value adding energy (theoretical)' }, { id: 'n', name: 'Non value adding (auxiliary + indirect)' }],
+    items: [{ t: 'Energy to melt the metal in casting', b: 'v' }, { t: 'Pumping coolant for machining', b: 'n' }, { t: 'Lighting and heating the plant', b: 'n' }, { t: 'Machine on stand-by during a changeover', b: 'n' }] });
+  OG.mcq(L, p, { topic: 'Industry 4.0', prompt: 'A job shop has long, unreliable lead times and no idea where orders are. Which Industry 4.0 investment fits first?',
+    options: [{ t: 'Real-time tracking of order progress (IIoT + system integration) to reschedule and give reliable dates', ok: true }, { t: 'Autonomous robots on every workstation', why: 'Automating a flawed flow; lean first.' }, { t: 'Augmented reality for marketing', why: 'Does not touch the delivery problem.' }] });
+}
+
+/* ---------- Lab ---------- */
+function buildLab(p) {
+  p.append(el('p', { class: 'muted small' }, 'Pick a stage from the exercises, then change its changeover, availability, dedication or variety. The chart shows the EPE for every changeover time; the dot is where you are. The supermarket after the stage is sized 1.5 × EPE × D.'));
+  const PRE = {
+    press: { name: 'Family B press', ct: 4, A: 0.8, D: 1800, n: 6, co: 120, ded: 0.6, Ta: 900 },
+    cut: { name: 'Family B cutter', ct: 20, A: 1, D: 1800, n: 6, co: 15, ded: 0.7, Ta: 900 },
+    cell: { name: 'Family B cell', ct: 23, A: 0.95, D: 1800, n: 6, co: 100, ded: 1, Ta: 900 },
+    mach: { name: 'Family A machining', ct: 95, A: 0.95, D: 450, n: 68, co: 10, ded: 1, Ta: 900 },
+    mill: { name: 'Machining-area milling', ct: 60, A: 0.95, D: 1200, n: 60, co: 10, ded: 1, Ta: 1440 },
+  };
+  let key = 'press', s = Object.assign({}, PRE.press);
+  const ctl = el('div', { class: 'labctl' }); const sliders = el('div', { class: 'labctl' });
+  const segP = el('div', { class: 'seg', role: 'group', 'aria-label': 'Stage' });
+  Object.entries(PRE).forEach(([k, v]) => { const b = el('button', { type: 'button', class: k === key ? 'on' : '' }, v.name); b.onclick = () => { key = k; s = Object.assign({}, PRE[k]); segP.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); buildSliders(); run(); }; segP.append(b); });
+  ctl.append(el('div', { class: 'stack', style: 'gap:4px;grid-column:1/-1' }, el('span', { class: 'small muted' }, 'Stage'), segP));
+  const slider = (label, k, min, max, step, show) => { const v = el('b', { class: 'mono' }, show(s[k])); const i = el('input', { type: 'range', min, max, step, value: s[k] }); i.oninput = () => { s[k] = +i.value; v.textContent = show(s[k]); run(); }; return el('label', { class: 'sl' }, el('span', { class: 'lr' }, el('span', null, label), v), i); };
+  function buildSliders() {
+    sliders.innerHTML = ''; const P = PRE[key];
+    sliders.append(slider('Changeover C/O', 'co', 0, Math.max(30, P.co * 1.5), P.co > 20 ? 1 : 0.1, v => fmt(v, v < 10 ? 1 : 0) + ' min'), slider('Availability A', 'A', 0.6, 1, 0.01, v => pct(v)), slider('Dedication', 'ded', 0.3, 1, 0.05, v => pct(v)), slider('Variants n', 'n', 1, Math.max(12, P.n * 1.5), 1, v => String(v)), slider('Demand D', 'D', Math.round(P.D * 0.5), Math.round(P.D * 1.3), Math.max(1, Math.round(P.D / 100)), v => f0(v) + '/day'));
+  }
+  const meter = el('div', { class: 'meter' }), chart = el('div', { class: 'chart' }), note = el('p', { class: 'small' }), goals = el('div', { class: 'goals' });
+  p.append(ctl, sliders, meter, note, el('h3', null, 'EPE vs changeover time'), chart, el('div', { class: 'panel', style: 'padding:12px 14px' }, el('h3', null, 'Challenges'), goals),
+    el('p', { class: 'small muted' }, 'EPE ≥ n·C/O / (T_a·dedication − (C/T / A)·D). Every challenge uses a number from an official solution or, for milling, the game\'s own solution.'));
+  const done = new Set();
+  function run() {
+    const e = LN.epe(s); meter.innerHTML = '';
+    const ok = e.free > 0;
+    [['T_p (min/day)', f1(e.tp), ''], ['T_s per cycle (min)', f1(e.ts), ''], ['Free time (min/day)', f1(e.free), ok ? '' : 'no'], ['EPE (days)', ok ? f2(e.epe) : '—', ok && e.epe <= 1 ? 'ok' : ok ? '' : 'no'], ['Supermarket 1.5·EPE·D', ok ? f0(LN.smInt(e.epe, s.D)) : '—', ''], ['Max C/O for EPE 1', ok ? f2(LN.maxCO(s, 1)) + ' min' : '—', '']]
+      .forEach(([k, v, c]) => meter.append(el('div', null, el('b', { class: c }, v), el('small', null, k))));
+    note.innerHTML = ok ? (e.epe <= 1 ? 'Every variant fits every day.' : `Every variant every ${f2(e.epe)} days: the stock after this stage must cover that cycle.`) : '<b>Not enough time even with zero changeovers</b>: raise availability or dedication, or cut the cycle time.';
+    const coMax = Math.max(30, PRE[key].co * 1.5), yMax = 6;
+    const pts = []; for (let i = 0; i <= 60; i++) { const co = coMax * i / 60; const v = ok ? s.n * co / e.free : yMax; pts.push([co, Math.min(yMax, v)]); }
+    OG.lineChart(chart, { width: 460, height: 250, label: 'EPE vs changeover', xmin: 0, xmax: coMax, ymin: 0, ymax: yMax, ydp: 0, yticks: 6, xlabels: [0, .25, .5, .75, 1].map(f => [coMax * f, fmt(coMax * f, coMax < 40 ? 1 : 0)]),
+      bands: [{ x0: 0, x1: ok ? Math.min(coMax, LN.maxCO(s, 1)) : 0, color: 'var(--good)', op: 0.12 }],
+      series: [{ pts, color: 'var(--accent)', width: 2.5 }, { pts: [[0, 1], [coMax, 1]], color: 'var(--good)', width: 1.5, dash: '5 4' }, { pts: [[s.co, ok ? Math.min(yMax, e.epe) : yMax]], color: 'var(--ink)', width: 0, dots: true }] });
+    chart.append(el('div', { class: 'legend' }, el('span', null, el('i', { style: 'background:var(--accent)' }), 'EPE'), el('span', null, el('i', { style: 'background:var(--good)' }), 'EPE = 1 (green band: C/O that allows it)'), el('span', null, el('i', { style: 'background:var(--ink);height:8px;width:8px;border-radius:50%' }), 'now')));
+    const near = (a, b, t) => Math.abs(a - b) <= t;
+    const ch = [
+      { id: 'g1', t: 'Family B press: reach EPE ≤ 1 with SMED only (official target C/O ≤ 65 min)', f: () => key === 'press' && ok && e.epe <= 1 && near(s.A, 0.8, 1e-9) && near(s.ded, 0.6, 1e-9) && s.n === 6 && s.D === 1800 },
+      { id: 'g2', t: 'Family B cutter: EPE ≤ 1 (official target 5 min). Then try 70% → 80% dedication instead', f: () => key === 'cut' && ok && e.epe <= 1 },
+      { id: 'g3', t: 'Family B cell: EPE ≤ 0.75 so the finished goods supermarket stays within 2,700', f: () => key === 'cell' && ok && e.epe <= 0.75 + 1e-9 && s.D === 1800 },
+      { id: 'g4', t: 'Family A machining: all 68 variants every day', f: () => key === 'mach' && ok && e.epe <= 1 && s.n >= 68 },
+      { id: 'g5', t: 'See an infeasible stage: push the cutter\'s availability or dedication down until even zero changeover does not fit', f: () => !ok },
+    ];
+    goals.innerHTML = '';
+    ch.forEach(c => { if (c.f()) done.add(c.id); const k = done.has(c.id); goals.append(el('span', { class: k ? 'ok' : '' }, el('i', null, k ? '✓' : '○'), c.t)); });
+  }
+  buildSliders(); run();
+  p.append(el('p', { class: 'small' }, 'For a full family B value stream, with the map to fix and a SMED workshop: ', el('a', { href: 'https://celiksuakd.github.io/every-part-every-day/' }, 'Value Stream Game'), '.'));
+}
+
+const start = (location.hash || '').slice(1);
+go(LEVELS.some(l => l.id === start) ? start : 'map');
+</script>
+</body>
+</html>

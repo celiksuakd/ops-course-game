@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>World 4 · System Physics</title>
+<meta name="description" content="System Physics world of the Ops Course Game: concept map, eight levels (trade-offs, Little's law and Penny Fab, best and worst case, input/output curves and Kingman, capacity of coupled and decoupled lines, feasibility and minimum batch size, Washing Spa, MTCF) and a production line simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="shared/core.css">
+<style>
+:root{--accent:var(--w4)}
+.intro{max-width:70ch;margin-bottom:18px}
+.done-banner{border:2px solid var(--good);border-radius:8px;padding:14px 16px;background:var(--card);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-top:18px}
+.done-banner .stars{font-size:1.3rem}
+.case{border-left:4px solid var(--accent);padding:10px 14px;background:var(--card);border-radius:0 6px 6px 0;font-size:.93rem}
+.case p+p{margin-top:8px}
+.labctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end}
+.goals{display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.goals span{display:flex;gap:8px;align-items:baseline}
+.goals i{font-style:normal;font-family:var(--f-mono)}
+.goals .ok i{color:var(--good)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.line svg{display:block;width:100%;height:auto}
+.line .st{fill:var(--card);stroke:var(--ink);stroke-width:1.4}
+.line .st.bn{stroke:var(--accent);stroke-width:2.6}
+.line text{font:12px var(--f-mono);fill:var(--muted)}
+.line .ar{stroke:var(--muted);stroke-width:1.4;fill:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="stack" style="gap:4px">
+      <a class="back" href="index.html">← All worlds</a>
+      <div class="eyebrow">World 4</div>
+      <h1>System Physics</h1>
+    </div>
+    <div class="tools">
+      <span class="pill" id="starPill">★ 0</span>
+      <button class="btn small ghost" id="theme" type="button">Dark mode</button>
+    </div>
+  </header>
+  <p class="intro muted">System Physics I–II (after Hopp &amp; Spearman's <i>Factory Physics</i>) and the Washing Spa and MTCF exercises. The core checks are the course's: capacity = T<sub>a</sub>·A / (C/T), coupled lines multiply availabilities, and a plan is feasible when EPE·T<sub>p</sub> + T<sub>su</sub> ≤ EPE·T<sub>a</sub>. Watch the units: convert everything to seconds or to minutes before you compare.</p>
+  <nav class="lvnav" id="nav" aria-label="Levels"></nav>
+  <main id="stage"></main>
+</div>
+<script src="shared/core.js"></script>
+<script src="shared/physics.js"></script>
+<script>
+const W = 'w4';
+const { el, rnd, pick, shuffle, fmt, pct } = OG;
+OG.themeButton(document.getElementById('theme'));
+const f0 = n => fmt(n, 0), f1 = n => fmt(n, 1), f2 = n => fmt(n, 2), f3 = n => fmt(n, 3);
+
+/* =================== CONCEPT MAP =================== */
+const NODES = [
+  { id: 'hub', x: 500, y: 300, w: 180, hub: true, label: ['System', 'physics'], info: {
+    def: 'The laws that link throughput, WIP, throughput time, capacity, variability and batching in a production system. They hold whatever the management fashion: you can choose where to sit on a trade-off, not wish it away.',
+    trap: '"Inventory is evil" or "setups are bad" are slogans, not policies. The physics tells you what each choice costs.' } },
+  { id: 'trade', x: 150, y: 55, w: 200, label: ['Three trade-offs'], info: {
+    def: '1. Setups (replenishment frequency) vs inventory: replenish more often, carry less cycle stock. 2. Customer service vs inventory: higher fill rates need more safety stock. 3. Variability vs inventory: at the same service level, more variability means more stock.',
+    formula: '(Q, r) model: average inventory I(Q, r) = Q/2 + r − θ + B(Q, r): cycle stock, reorder point minus mean lead-time demand, back-order term.',
+    trap: 'The objectives tree conflicts: low unit cost wants high utilisation and throughput; fast response wants low utilisation and short lead times.' } },
+  { id: 'little', x: 150, y: 140, w: 200, label: ["Little's law"], info: {
+    def: 'In any stable system, on average, the work in process equals throughput rate times throughput time.',
+    formula: 'WIP = TH × CT  (units = units/hour × hours)',
+    trap: 'It links averages. Use the same units for all three: WIP in pieces with TH in pieces/day gives CT in days.' } },
+  { id: 'penny', x: 150, y: 225, w: 200, label: ['Penny Fab One'], info: {
+    def: 'Four machines in a row, each exactly 2 h per penny, no losses, unlimited demand. Every machine is a bottleneck.',
+    formula: 'r<sub>b</sub> = 1/2 = 0.5 pennies/h · T<sub>0</sub> = 4 × 2 = 8 h · critical WIP W<sub>0</sub> = r<sub>b</sub>·T<sub>0</sub> = 4',
+    trap: 'Below 4 pennies, machines starve: TH = WIP/T<sub>0</sub>. Above 4, pennies only queue: CT = WIP/r<sub>b</sub>.' } },
+  { id: 'cases', x: 150, y: 310, w: 200, label: ['Best, worst and', 'practical worst case'], info: {
+    def: '<b>Best case</b>: deterministic, balanced, no batching. <b>Worst case</b>: all units moved together as one batch. <b>Practical worst case</b>: random times with "batching/queueing with split". Real factories sit between them (Penny Fab 2: unbalanced line).',
+    formula: 'Best: TH = min(w/T<sub>0</sub>, r<sub>b</sub>), CT = max(T<sub>0</sub>, w/r<sub>b</sub>). Worst: TH = 1/T<sub>0</sub>, CT = w·T<sub>0</sub>. Practical worst (Factory Physics): TH = w·r<sub>b</sub>/(W<sub>0</sub> + w − 1), CT = T<sub>0</sub> + (w − 1)/r<sub>b</sub>.',
+    trap: 'Between best and practical worst: good region. Between practical worst and worst: bad region.' } },
+  { id: 'batch', x: 150, y: 395, w: 200, label: ['Process batching', 'law'], info: {
+    def: 'With batch operations or significant changeovers: (1) the minimum batch that keeps the station stable may be above one; (2) as the batch grows, throughput time grows proportionally; (3) throughput time is minimised at some batch size, possibly above one.',
+    trap: 'Too small a batch: setups eat capacity and the queue explodes. Too large: everything waits for the batch.' } },
+  { id: 'io', x: 150, y: 480, w: 200, label: ['Input/output', 'curves'], info: {
+    def: 'Cumulative curves in standard hours over time: input = accepted orders or released work; output = completed work.',
+    formula: 'Vertical gap = WIP · horizontal gap = throughput time · slope of output = output rate (std h/h)',
+    trap: 'Lines diverging (input steeper): WIP and throughput time grow → raise capacity or cut input. Lines converging: the system will starve → raise input or cut capacity.' } },
+  { id: 'king', x: 500, y: 95, w: 210, label: ['Kingman (G/G/1):', 'V × U × T'], info: {
+    formula: 'Queue time = ((c<sub>a</sub>² + c<sub>e</sub>²)/2) · (u/(1 − u)) · t<sub>e</sub>',
+    def: 'Three levers: variability (coefficients of variation of arrivals and execution), utilisation u = arrival rate/service rate, and process time t<sub>e</sub>.',
+    trap: 'U explodes near 100%: from u = 0.8 to 0.9 the U factor goes from 4 to 9.' } },
+  { id: 'cap', x: 850, y: 55, w: 200, label: ['Theoretical vs', 'actual capacity'], info: {
+    formula: 'C<sub>t</sub> = 1/(C/T) · C = C<sub>t</sub> × A · daily capacity = T<sub>a</sub> × A / (C/T)',
+    def: 'Availability A: share of working time the resource can actually produce (breakdowns, interruptions).',
+    trap: 'C/T 6 min → 10 pc/h theoretical; with A = 80% → 8 pc/h.' } },
+  { id: 'coup', x: 850, y: 140, w: 200, label: ['Coupled line'], info: {
+    def: 'No stock between phases: if one stops, all stop.',
+    formula: 'C/T = largest C/T · A = A<sub>1</sub>·A<sub>2</sub>·A<sub>3</sub> · C = A / (C/T)',
+    trap: '6/4/5 min with 90/80/70% → 10 × 0.504 = 5 pc/h. Setups: in parallel take the longest, in sequence add them.' } },
+  { id: 'dec', x: 850, y: 225, w: 200, label: ['Decoupled line'], info: {
+    def: 'Stock between phases makes them independent.',
+    formula: 'C = min over phases of A<sub>i</sub>/(C/T)<sub>i</sub> → 9, 12, 8.4 pc/h → 8.4 (phase 3 becomes the bottleneck)',
+    trap: 'More capacity than coupled (8.4 vs 5) but it needs stock: waste that hides problems. The real fix: balance cycle times and raise availability (5/5/5 min, 97/95/98% → 10.8 pc/h coupled).' } },
+  { id: 'feas', x: 850, y: 310, w: 200, label: ['Feasibility check'], info: {
+    formula: 'T<sub>p</sub> = p·(C/T)/A · T<sub>su</sub> = setups × C/O · feasible if EPE·T<sub>p</sub> + T<sub>su</sub> ≤ EPE·T<sub>a</sub>',
+    def: 'Can the system make all quantities <i>and</i> variants in the period (EPE = every part every …)?',
+    trap: 'Use the production required, not the demand: p = d / (1 − scrap). Washing Spa: 2000/0.95 = 2106.' } },
+  { id: 'mbs', x: 850, y: 395, w: 200, label: ['Minimum batch size'], info: {
+    formula: 'Max setups X = (T<sub>a</sub> − T<sub>p</sub>)/(C/O) → whole setups · MBS = p / X',
+    def: 'Decoupled: compute it per phase; the largest MBS rules. Coupled: one system check with A = product and the longest setup (parallel) or the average setup per variant when variants branch.',
+    trap: 'A phase with zero changeover has no batch constraint.' } },
+  { id: 'setup', x: 850, y: 480, w: 200, label: ['Batching vs', 'setup reduction'], info: {
+    def: 'Batching raises one resource\'s efficiency but at system level: stock of unrequested items, obsolescence risk, longer response times and less flexibility, more throughput-time variability and congestion.',
+    trap: 'The longer the setup, the larger the batch. Better: cut setup times, so every part can be made every day.' } },
+  { id: 'time', x: 500, y: 510, w: 210, label: ['Time vs quantity', 'batching'], info: {
+    def: '<b>Time batching</b>: decide how often each product is made (e.g. every 2 days). <b>Quantity batching</b>: decide how much of each product per run.',
+    formula: 'Lesson EX1: 10 variants daily needs 360/0.9 + 10×10 = 500 min &gt; 480. Each variant every 2 days (5 setups/day): 400 + 50 = 450 ≤ 480.' } },
+];
+const EDGES = NODES.filter(n => n.id !== 'hub').map(n => ['hub', n.id]).concat([['little', 'penny'], ['penny', 'cases'], ['cases', 'batch'], ['cap', 'coup'], ['cap', 'dec'], ['feas', 'mbs'], ['mbs', 'setup']]);
+
+/* =================== LEVELS =================== */
+const LEVELS = [
+  { id: 'map', short: 'Map', title: 'Concept map', build: buildMap },
+  { id: 'l1', short: 'L1', title: 'Trade-offs you cannot wish away', build: buildL1 },
+  { id: 'l2', short: 'L2', title: "Little's law and Penny Fab", build: buildL2 },
+  { id: 'l3', short: 'L3', title: 'Best, worst and practical worst case', build: buildL3 },
+  { id: 'l4', short: 'L4', title: 'Input/output curves and Kingman', build: buildL4 },
+  { id: 'l5', short: 'L5', title: 'Capacity of coupled and decoupled lines', build: buildL5 },
+  { id: 'l6', short: 'L6', title: 'Feasibility and minimum batch size', build: buildL6 },
+  { id: 'l7', short: 'L7', title: 'Case: Washing Spa', build: buildL7 },
+  { id: 'l8', short: 'L8', title: 'Case: MTCF watches', build: buildL8 },
+  { id: 'lab', short: 'Lab', title: 'What-if lab: production line simulator', build: buildLab },
+];
+const N_LEVELS = LEVELS.filter(l => /^l\d/.test(l.id)).length;
+const nav = document.getElementById('nav'), stage = document.getElementById('stage');
+let current = 'map';
+function refreshNav() {
+  const ws = OG.worldState(W); nav.innerHTML = '';
+  LEVELS.forEach(L => { const d = ws.levels[L.id]; nav.append(el('button', { type: 'button', class: (L.id === current ? 'on ' : '') + (d ? 'done' : ''), onclick: () => go(L.id) }, L.short + (d ? ' ' + '★'.repeat(d.stars) : ''))); });
+  document.getElementById('starPill').textContent = '★ ' + Object.values(ws.levels).reduce((s, x) => s + x.stars, 0) + ' / ' + N_LEVELS * 3;
+}
+function go(id, fresh) {
+  current = id; const L = LEVELS.find(x => x.id === id);
+  stage.innerHTML = ''; refreshNav();
+  const panel = el('section', { class: 'panel stack' }); const done = OG.worldState(W).levels[id];
+  panel.append(el('div', { class: 'lvhead' }, el('h2', null, (/^L\d/.test(L.short) ? 'Level ' + L.short.slice(1) + ' · ' : '') + L.title), done ? el('span', { class: 'stars' }, '★'.repeat(done.stars) + '☆'.repeat(3 - done.stars)) : null));
+  stage.append(panel); L.build(panel, !!done || !!fresh);
+  window.scrollTo({ top: 0, behavior: 'smooth' }); try { history.replaceState(null, '', '#' + id); } catch (e) {}
+}
+function level(id, panel) {
+  return new OG.Level(W, id, ({ score, max, stars }) => {
+    refreshNav(); const idx = LEVELS.findIndex(x => x.id === id); const next = LEVELS[idx + 1];
+    panel.append(el('div', { class: 'done-banner' },
+      el('div', null, el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), el('span', { class: 'small muted' }, `Level score ${score} / ${max}. 2 points for right first time, 1 after a hint.`)),
+      el('div', { class: 'row' }, el('button', { class: 'btn small', onclick: () => go(id, true) }, 'Replay (new numbers)'), next ? el('button', { class: 'btn small primary', onclick: () => go(next.id) }, 'Next: ' + next.title + ' →') : el('a', { class: 'btn small primary', href: 'index.html' }, 'Back to the worlds'))));
+  });
+}
+function caseBox(p, html) { p.append(el('div', { class: 'case', html })); }
+function phaseTable(ph, unit) {
+  return `<div class="tbl"><table><thead><tr><th></th>${ph.map(x => `<th>${x.name}</th>`).join('')}</tr></thead><tbody>
+  <tr><td>C/T</td>${ph.map(x => `<td>${fmt(x.ct, 0)} ${unit}</td>`).join('')}</tr>
+  ${ph.some(x => x.co != null) ? `<tr><td>C/O</td>${ph.map(x => `<td>${x.co} min</td>`).join('')}</tr>` : ''}
+  <tr><td>A</td>${ph.map(x => `<td>${pct(x.A)}</td>`).join('')}</tr></tbody></table></div>`;
+}
+/* little SVG of a serial line */
+function lineSvg(n, labels, bn) {
+  const W = Math.max(420, n * 96), H = 70; let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Serial line">`;
+  for (let i = 0; i < n; i++) { const x = 14 + i * (W - 28) / n; const w = (W - 28) / n - 22; s += `<rect class="st${bn && bn.includes(i) ? ' bn' : ''}" x="${x}" y="14" width="${w}" height="40" rx="5"/><text x="${x + w / 2}" y="39" text-anchor="middle">${labels[i]}</text>`; if (i < n - 1) s += `<path class="ar" d="M${x + w + 2},34 H${x + w + 20}"/>`; }
+  return el('div', { class: 'line', html: s + '</svg>' });
+}
+
+/* ---------- Map ---------- */
+function buildMap(p) {
+  p.append(el('p', { class: 'muted small' }, 'Click every box: definition, formula, when to use it, exam trap. Opened boxes turn green.'));
+  const mapBox = el('div', { class: 'cmap' });
+  const info = el('div', { class: 'panel cinfo', 'aria-live': 'polite' }, el('p', { class: 'muted' }, 'Pick a concept on the map.'));
+  const cnt = el('p', { class: 'small mono muted' });
+  p.append(mapBox, info, el('div', { class: 'row', style: 'justify-content:space-between' }, cnt, el('button', { class: 'btn primary', onclick: () => go('l1') }, 'Start Level 1 →')));
+  mapBox.addEventListener('click', () => { if (matchMedia('(max-width:820px)').matches) info.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+  OG.conceptMap(mapBox, { world: W, nodes: NODES, edges: EDGES, width: 1000, height: 560, infoEl: info, onSeen: (n, t) => { cnt.textContent = `${n} / ${t} concepts opened`; } });
+}
+
+/* ---------- L1 ---------- */
+function buildL1(p) {
+  const L = level('l1', p);
+  OG.sorter(L, p, { topic: 'Trade-offs', prompt: 'Which trade-off from the lesson does each statement illustrate?', buckets: [{ id: 's', name: 'Setups vs inventory' }, { id: 'c', name: 'Service vs inventory' }, { id: 'v', name: 'Variability vs inventory' }],
+    items: [{ t: 'Replenishing weekly instead of monthly cuts cycle stock', b: 's' }, { t: 'Bigger batches mean fewer changeovers but more stock', b: 's' }, { t: 'A 99% fill rate needs more safety stock than 95%', b: 'c' }, { t: 'Promising shorter delivery from stock needs more stock', b: 'c' },
+      { t: 'A supplier with erratic lead times forces you to hold more', b: 'v' }, { t: 'Demand with a higher standard deviation needs more stock at the same service level', b: 'v' }] });
+  OG.sorter(L, p, { topic: 'Objectives tree', prompt: 'In the hierarchy of objectives (high profitability → low costs / high sales), which lower-level goal pulls which way?', buckets: [{ id: 'c', name: 'Helps low unit cost' }, { id: 'r', name: 'Helps fast response / service' }],
+    items: [{ t: 'High utilisation', b: 'c' }, { t: 'High throughput', b: 'c' }, { t: 'Low utilisation', b: 'r', why: 'spare capacity absorbs peaks' }, { t: 'High inventory', b: 'r', why: 'many products ready to ship' }, { t: 'Short lead time', b: 'r' }] });
+  OG.mcq(L, p, { topic: 'Inventory model', prompt: 'In the (Q, r) model, average inventory I(Q, r) = Q/2 + r − θ + B(Q, r). What is θ?',
+    options: [{ t: 'The mean demand during the replenishment lead time', ok: true, why: 'r − θ is the safety stock.' }, { t: 'The economic order quantity', why: 'That is Q.' }, { t: 'The probability of a back-order', why: 'That enters B(Q, r).' }] });
+  OG.mcq(L, p, { topic: 'Trade-offs', prompt: 'A consultant says "inventory is evil, cut it to zero". What does system physics answer?',
+    options: [{ t: 'Inventory is the price of setups, service and variability: cut those causes first, or stock-outs and lost throughput follow', ok: true }, { t: 'Agreed: inventory never helps', why: 'The lesson calls such slogans unhelpful.' }, { t: 'Inventory should be maximised to protect service', why: 'That ignores its cost.' }] });
+}
+
+/* ---------- L2 ---------- */
+function buildL2(p, fresh) {
+  const L = level('l2', p);
+  const n = fresh ? rnd(3, 6) : 4, t = fresh ? pick([1, 1.5, 2, 3, 4]) : 2;
+  const rb = 1 / t, T0 = n * t, W0 = rb * T0;
+  caseBox(p, `<p><b>Penny Fab.</b> A line of <b>${n} machines</b> making giant pennies. Each machine takes exactly <b>${fmt(t, 1)} h</b> per penny; a penny moves on as soon as it is done. No scrap, and every penny made is sold.</p>`);
+  p.append(lineSvg(n, Array.from({ length: n }, (_, i) => 'M' + (i + 1) + ' · ' + fmt(t, 1) + ' h')));
+  OG.numQ(L, p, { topic: 'Bottleneck rate', prompt: 'Bottleneck rate r<sub>b</sub> (pennies per hour)?', answer: rb, tol: 0.01, dp: 3, unit: 'pennies/h',
+    hint: 'All machines are equally fast, so any one is the bottleneck: 1 / process time.', solution: `<div class="formula">r<sub>b</sub> = 1 / ${fmt(t, 1)} = ${f3(rb)} pennies/h</div>` });
+  OG.numQ(L, p, { topic: 'Raw process time', prompt: 'Raw process time T<sub>0</sub> (work content of one penny)?', answer: T0, tol: 0.001, dp: 1, unit: 'h',
+    hint: 'Sum of the process times of all stations.', solution: `<div class="formula">T<sub>0</sub> = ${n} × ${fmt(t, 1)} = ${fmt(T0, 1)} h</div>` });
+  OG.numQ(L, p, { topic: 'Critical WIP', prompt: 'Critical WIP W<sub>0</sub>?', answer: W0, tol: 0.001, dp: 0, unit: 'pennies',
+    hint: 'W<sub>0</sub> = r<sub>b</sub> × T<sub>0</sub> (total work content / cycle time).', solution: `<div class="formula">W<sub>0</sub> = ${f3(rb)} × ${fmt(T0, 1)} = ${fmt(W0, 0)}: exactly one penny per machine</div>` });
+  const wLow = fresh ? rnd(1, Math.max(1, W0 - 1)) : 2, wHigh = fresh ? W0 + rnd(1, 6) : 6;
+  const bL = SP.best(wLow, T0, rb), bH = SP.best(wHigh, T0, rb);
+  OG.numQ(L, p, { topic: "Little's law", prompt: `With <b>${wLow}</b> pennies in the line, what throughput does it achieve?`, answer: bL.TH, tol: 0.01, dp: 3, unit: 'pennies/h',
+    hint: 'Below the critical WIP each penny flows without waiting: CT = T<sub>0</sub>, so TH = WIP / CT.', solution: `<div class="formula">CT = T<sub>0</sub> = ${fmt(T0, 1)} h · TH = ${wLow}/${fmt(T0, 1)} = ${f3(bL.TH)} pennies/h (machines are idle part of the time)</div>` });
+  OG.numQ(L, p, { topic: "Little's law", prompt: `With <b>${wHigh}</b> pennies in the line, what is the throughput time?`, answer: bH.CT, tol: 0.01, dp: 1, unit: 'h',
+    hint: 'Above the critical WIP the line runs at r<sub>b</sub>; the extra pennies just wait. CT = WIP / TH.', solution: `<div class="formula">TH = r<sub>b</sub> = ${f3(rb)} · CT = ${wHigh}/${f3(rb)} = ${fmt(bH.CT, 1)} h (only ${fmt(T0, 1)} h of it is work)</div>` });
+  const wip = fresh ? pick([120, 300, 450, 800]) : 300, th = fresh ? pick([20, 40, 50, 60]) : 50;
+  OG.numQ(L, p, { topic: "Little's law", prompt: `A plant holds on average <b>${wip} pieces</b> of WIP and ships <b>${th} pieces/day</b>. Average throughput time?`, answer: wip / th, tol: 0.01, dp: 1, unit: 'days',
+    hint: 'WIP = TH × CT.', solution: `<div class="formula">CT = WIP / TH = ${wip}/${th} = ${fmt(wip / th, 1)} days</div>` });
+  OG.mcq(L, p, { topic: 'Critical WIP', prompt: 'The line already runs above its critical WIP. Management releases even more work "to keep everyone busy". Result?',
+    options: [{ t: 'Same throughput, longer throughput time: the extra WIP only queues', ok: true }, { t: 'Higher throughput, same throughput time', why: 'Throughput is capped at r<sub>b</sub>.' }, { t: 'Higher throughput and longer throughput time', why: 'Above W<sub>0</sub> the bottleneck is already always busy.' }] });
+}
+
+/* ---------- L3 ---------- */
+function buildL3(p, fresh) {
+  const L = level('l3', p);
+  const n = 4, t = 2, T0 = 8, wB = fresh ? pick([3, 4, 5]) : 4;
+  caseBox(p, `<p><b>Worst case.</b> Penny Fab One again (4 machines × 2 h), but now <b>${wB} pennies</b> travel together: a machine works the whole batch before passing it on.</p>`);
+  OG.numQ(L, p, { topic: 'Worst case', prompt: 'Throughput time of each penny?', answer: wB * T0, tol: 0.001, dp: 0, unit: 'h',
+    hint: 'At each machine the batch takes (pennies × 2 h).', solution: `<div class="formula">${n} machines × (${wB} × ${t} h) = ${wB * T0} h = w × T<sub>0</sub></div>` });
+  OG.numQ(L, p, { topic: 'Worst case', prompt: 'And the throughput rate?', answer: 1 / T0, tol: 0.01, dp: 3, unit: 'pennies/h',
+    hint: "Little's law: TH = WIP / CT.", solution: `<div class="formula">TH = ${wB}/${wB * T0} = 1/T<sub>0</sub> = ${f3(1 / T0)}: a quarter of the best case's 0.5</div>` });
+  const rb = fresh ? pick([0.4, 0.5, 0.25]) : 0.4, T0b = fresh ? pick([16, 20, 24]) : 20, W0 = rb * T0b;
+  const w = fresh ? Math.round(W0 + rnd(2, 6)) : 12;
+  caseBox(p, `<p><b>Penny Fab 2.</b> An unbalanced line: its bottleneck turns out <b>${rb} units/h</b> and the raw process time is <b>${T0b} h</b>.</p>`);
+  OG.numQ(L, p, { topic: 'Critical WIP', prompt: 'Critical WIP W<sub>0</sub>?', answer: W0, tol: 0.001, dp: 1, unit: 'units', hint: 'W<sub>0</sub> = r<sub>b</sub>·T<sub>0</sub>.', solution: `<div class="formula">${rb} × ${T0b} = ${fmt(W0, 1)}</div>` });
+  const b = SP.best(w, T0b, rb), pw = SP.pwc(w, T0b, rb);
+  OG.numQ(L, p, { topic: 'Best case', prompt: `Best-case throughput time with WIP = <b>${w}</b>?`, answer: b.CT, tol: 0.005, dp: 1, unit: 'h', hint: 'CT = max(T<sub>0</sub>, w/r<sub>b</sub>).', solution: `<div class="formula">max(${T0b}, ${w}/${rb}) = ${fmt(b.CT, 1)} h</div>` });
+  OG.numQ(L, p, { unofficial: true, topic: 'Practical worst case', prompt: `Practical worst-case throughput time with WIP = ${w}? (formula from Factory Physics; the slides show only the curve)`, answer: pw.CT, tol: 0.005, dp: 1, unit: 'h',
+    hint: 'CT = T<sub>0</sub> + (w − 1)/r<sub>b</sub>.', solution: `<div class="formula">${T0b} + (${w} − 1)/${rb} = ${fmt(pw.CT, 1)} h · TH = ${w}/${fmt(pw.CT, 1)} = ${f3(pw.TH)} units/h (best case: ${f3(b.TH)})</div>` });
+  OG.sorter(L, p, { topic: 'Best, worst and practical worst case', prompt: 'Match each curve on the slide with what produces it.', buckets: [{ id: 'b', name: 'Best case' }, { id: 'p', name: 'Penny Fab 2' }, { id: 'pw', name: 'Practical worst case' }, { id: 'w', name: 'Worst case' }],
+    items: [{ t: 'Deterministic, balanced times, no batching', b: 'b' }, { t: 'Unbalanced cycle times (and variable times)', b: 'p' }, { t: 'Batching/queueing logic with split', b: 'pw' }, { t: 'All units moved together', b: 'w' }] });
+  OG.mcq(L, p, { topic: 'Process batching law', prompt: 'On the slide\'s throughput-time-vs-batch-size curves, why does throughput time shoot up for very small batches?',
+    options: [{ t: 'Too many setups eat the station\'s capacity, so it becomes overloaded and the queue explodes', ok: true }, { t: 'Small batches wait longer to be completed', why: 'That is the effect at large batch sizes (growth proportional to batch).' }, { t: 'Splitting the batch is impossible with small batches', why: 'Splitting helps at every size.' }] });
+  OG.mcq(L, p, { topic: 'Process batching law', prompt: 'Halving the setup time (5 h → 2.5 h) on those curves…',
+    options: [{ t: 'lowers the whole curve and moves the best batch size down', ok: true }, { t: 'only matters for very large batches', why: 'It matters most at small batches.' }, { t: 'has no effect if batches are split', why: 'Both split curves still drop.' }] });
+}
+
+/* ---------- L4 ---------- */
+function buildL4(p, fresh) {
+  const L = level('l4', p);
+  OG.sorter(L, p, { topic: 'Input/output curves', prompt: 'On cumulative input/output curves (standard hours vs time), what do you read where?', buckets: [{ id: 'v', name: 'Vertical gap' }, { id: 'h', name: 'Horizontal gap' }, { id: 's', name: 'Slope of output' }],
+    items: [{ t: 'WIP', b: 'v' }, { t: 'Throughput time', b: 'h' }, { t: 'Output rate (std h per hour)', b: 's' }] });
+  OG.mcq(L, p, { topic: 'Input/output curves', prompt: 'The input curve is steeper than the output curve and the gap widens week after week. What should you do?',
+    options: [{ t: 'Increase capacity or reduce input: WIP and throughput time are growing', ok: true }, { t: 'Increase input to use the capacity better', why: 'That widens the gap even more.' }, { t: 'Nothing: the output rate is constant', why: 'A widening gap means rising WIP and throughput time.' }] });
+  OG.mcq(L, p, { topic: 'Input/output curves', prompt: 'Now the two curves converge: output is catching up with input. Risk and remedy?',
+    options: [{ t: 'The system will starve: increase input or reduce capacity', ok: true }, { t: 'WIP will explode: reduce input', why: 'Converging curves mean WIP is shrinking.' }, { t: 'Nothing to do: shorter throughput time is always good', why: 'Once WIP hits zero, resources idle.' }] });
+  const rate = fresh ? pick([30, 40, 60, 80]) : 40, wip = fresh ? pick([60, 90, 120, 200, 240]) : 120;
+  OG.numQ(L, p, { topic: "Little's law", prompt: `Output rate ${rate} standard hours per day; the vertical gap is ${wip} standard hours. Throughput time?`, answer: wip / rate, tol: 0.01, dp: 2, unit: 'days',
+    hint: 'Horizontal gap = vertical gap / slope.', solution: `<div class="formula">CT = WIP / TH = ${wip}/${rate} = ${f2(wip / rate)} days</div>` });
+  const k = fresh ? { ca: pick([0.5, 1, 1.5]), ce: pick([0.3, 0.5, 1]), u: pick([0.7, 0.75, 0.8, 0.85]), te: pick([5, 8, 10, 12]) } : { ca: 1, ce: 0.5, u: 0.8, te: 10 };
+  const K = SP.kingman(k.ca, k.ce, k.u, k.te);
+  caseBox(p, `<p><b>Kingman.</b> A single station: arrivals with c<sub>a</sub> = ${k.ca}, execution with c<sub>e</sub> = ${k.ce}, utilisation u = ${pct(k.u)}, process time t<sub>e</sub> = ${k.te} min.</p>`);
+  OG.numQ(L, p, { topic: 'Kingman', prompt: 'Expected time in queue?', answer: K.CTq, tol: 0.01, dp: 2, unit: 'min',
+    hint: 'V × U × T with V = (c<sub>a</sub>² + c<sub>e</sub>²)/2 and U = u/(1 − u).', solution: `<div class="formula">V = (${k.ca}² + ${k.ce}²)/2 = ${f3(K.V)} · U = ${k.u}/(1 − ${k.u}) = ${f2(K.U)} · T = ${k.te}<br>Queue time = ${f3(K.V)} × ${f2(K.U)} × ${k.te} = ${f2(K.CTq)} min</div>` });
+  const u2 = Math.min(0.95, k.u + 0.1), K2 = SP.kingman(k.ca, k.ce, u2, k.te);
+  OG.numQ(L, p, { topic: 'Kingman', prompt: `Demand grows and utilisation rises to ${pct(u2)}. New queue time?`, answer: K2.CTq, tol: 0.01, dp: 2, unit: 'min',
+    hint: 'Only U changes.', solution: `<div class="formula">U = ${fmt(u2, 2)}/(1 − ${fmt(u2, 2)}) = ${f2(K2.U)} → ${f3(K2.V)} × ${f2(K2.U)} × ${k.te} = ${f2(K2.CTq)} min: ×${f1(K2.CTq / K.CTq)} for +10 points of utilisation</div>` });
+  OG.mcq(L, p, { topic: 'Kingman', prompt: 'You cannot reduce utilisation or the process time. Which lever is left?',
+    options: [{ t: 'Variability: steadier arrivals (lower c<sub>a</sub>) or standard work and fewer stoppages (lower c<sub>e</sub>)'.replace(/<\/?sub>/g, ''), ok: true }, { t: 'None: queue time depends only on utilisation', why: 'V multiplies the whole expression.' }, { t: 'Add WIP in front of the station', why: 'That adds queue time.' }] });
+}
+
+/* ---------- L5 ---------- */
+function buildL5(p, fresh) {
+  const L = level('l5', p);
+  const ct0 = fresh ? pick([3, 4, 5, 6, 10, 12]) : 6, A0 = fresh ? pick([0.75, 0.8, 0.85, 0.9]) : 0.8;
+  OG.numQ(L, p, { topic: 'Theoretical capacity', prompt: `A machine has C/T = <b>${ct0} min/pc</b>. Theoretical capacity per hour?`, answer: 60 / ct0, tol: 0.01, dp: 1, unit: 'pc/h', hint: 'C<sub>t</sub> = 1/(C/T), converted to hours.', solution: `<div class="formula">60/${ct0} = ${f1(60 / ct0)} pc/h</div>` });
+  OG.numQ(L, p, { topic: 'Actual capacity', prompt: `Its availability is <b>${pct(A0)}</b>. Actual capacity?`, answer: 60 / ct0 * A0, tol: 0.01, dp: 1, unit: 'pc/h', hint: 'C = C<sub>t</sub> × A.', solution: `<div class="formula">${f1(60 / ct0)} × ${fmt(A0, 2)} = ${f1(60 / ct0 * A0)} pc/h</div>` });
+  const genPh = () => { let g, c; do { g = [0, 1, 2].map(i => ({ name: 'Phase ' + (i + 1), ct: pick([3, 4, 5, 6]), A: pick([0.7, 0.75, 0.8, 0.85, 0.9, 0.95]) })); c = g.map(x => 60 / x.ct * x.A).sort((a, b) => a - b); } while (c[1] - c[0] < 0.05); return g; };
+  const ph = fresh ? genPh() : [{ name: 'Phase 1', ct: 6, A: 0.9 }, { name: 'Phase 2', ct: 4, A: 0.8 }, { name: 'Phase 3', ct: 5, A: 0.7 }];
+  caseBox(p, `<p>Three phases in series (C/T in min/pc):</p>${phaseTable(ph, 'min')}`);
+  const ctMax = Math.max(...ph.map(x => x.ct)), Aall = SP.prod(ph.map(x => x.A)), coupled = 60 / ctMax * Aall;
+  const dec = ph.map(x => 60 / x.ct * x.A), decC = Math.min(...dec), bnI = dec.indexOf(decC);
+  OG.numQ(L, p, { topic: 'Coupled line', prompt: 'Capacity of the line <b>coupled</b> (no stock between phases)?', answer: coupled, tol: 0.012, alts: fresh ? [] : [5], dp: 2, unit: 'pc/h',
+    hint: 'C/T of the slowest phase; availability = product of the availabilities.', solution: `<div class="formula">C/T = ${ctMax} min → ${f1(60 / ctMax)} pc/h · A = ${ph.map(x => fmt(x.A, 2)).join(' × ')} = ${f3(Aall)}<br>C = ${f1(60 / ctMax)} × ${f3(Aall)} = ${f2(coupled)} pc/h</div>` + (fresh ? '' : '<p class="small">The lesson rounds A to 0.5 and gets 5 pc/h.</p>') });
+  OG.numQ(L, p, { topic: 'Decoupled line', prompt: 'Capacity of the line <b>decoupled</b> by stocks?', answer: decC, tol: 0.01, dp: 2, unit: 'pc/h',
+    hint: 'Each phase on its own: A<sub>i</sub> × 60/(C/T)<sub>i</sub>; the system goes at the slowest.', solution: `<div class="formula">${ph.map((x, i) => `${x.name}: ${f1(60 / x.ct)} × ${fmt(x.A, 2)} = ${f2(dec[i])}`).join('<br>')}<br>Capacity = ${f2(decC)} pc/h (${ph[bnI].name})</div>` });
+  const slowCT = ph.findIndex(x => x.ct === ctMax);
+  OG.mcq(L, p, { topic: 'Decoupled line', prompt: 'Which phase is the bottleneck of the decoupled line?', keepOrder: true,
+    options: ph.map((x, i) => ({ t: x.name, ok: i === bnI, why: i === slowCT && i !== bnI ? 'It has the longest C/T, but availability changes the ranking.' : 'Compare A × 60/(C/T).' })) });
+  const imp = fresh ? { ct: pick([4, 5]), A: [pick([0.95, 0.97]), pick([0.94, 0.95, 0.96]), pick([0.97, 0.98])] } : { ct: 5, A: [0.97, 0.95, 0.98] };
+  const impC = 60 / imp.ct * SP.prod(imp.A);
+  OG.numQ(L, p, { topic: 'Balancing', prompt: `Instead of buffers, the company balances the line at <b>${imp.ct} min/pc</b> per phase and raises availability to ${imp.A.map(a => pct(a)).join(', ')}. Coupled capacity now?`, answer: impC, tol: 0.012, alts: fresh ? [] : [10.8], dp: 2, unit: 'pc/h',
+    hint: 'Same coupled formula.', solution: `<div class="formula">${f1(60 / imp.ct)} × ${imp.A.map(a => fmt(a, 2)).join(' × ')} = ${f2(impC)} pc/h: ${pct(impC / decC - 1)} more than the decoupled line, with no stock</div>` });
+  OG.sorter(L, p, { topic: 'Coupled vs decoupled', prompt: 'Coupled or decoupled?', buckets: [{ id: 'c', name: 'Coupled' }, { id: 'd', name: 'Decoupled' }],
+    items: [{ t: 'Availability multiplies across phases', b: 'c' }, { t: 'Problems become visible immediately', b: 'c' }, { t: 'No buffers between phases: less waste', b: 'c' }, { t: 'Phases work independently', b: 'd' }, { t: 'Needs stock to work', b: 'd' }, { t: 'Capacity = the weakest phase on its own', b: 'd' }] });
+}
+
+/* ---------- L6 ---------- */
+function buildL6(p, fresh) {
+  const L = level('l6', p);
+  const d = fresh ? { Ta: 480, p: pick([50, 60, 70]), v: pick([8, 10, 12]), ct: 6, co: pick([8, 10, 12]), A: 0.9 } : { Ta: 480, p: 60, v: 10, ct: 6, co: 10, A: 0.9 };
+  caseBox(p, `<p>A system works <b>8 h/day</b> (480 min). Demand: <b>${d.p} units/day</b>, constant, across <b>${d.v} variants</b>, all requested every day. C/T = ${d.ct} min/pc, C/O = ${d.co} min, A = ${pct(d.A)}.</p>`);
+  const f1_ = SP.feas(d.p, d.ct, d.A, d.v, d.co, d.Ta);
+  OG.numQ(L, p, { topic: 'Feasibility check', prompt: 'Minutes needed per day to make every variant daily (T<sub>p</sub> + T<sub>su</sub>)?', answer: f1_.need, tol: 0.005, dp: 0, unit: 'min',
+    hint: 'T<sub>p</sub> = p × C/T / A; T<sub>su</sub> = setups per day × C/O.', solution: `<div class="formula">(${d.p} × ${d.ct})/${d.A} + ${d.v} × ${d.co} = ${f0(f1_.tp)} + ${f0(f1_.tsu)} = ${f0(f1_.need)} min ${f1_.ok ? '≤' : '&gt;'} 480 → ${f1_.ok ? 'feasible' : 'not feasible'}</div>` });
+  const half = Math.ceil(d.v / 2), f2_ = SP.feas(d.p, d.ct, d.A, half, d.co, d.Ta);
+  OG.numQ(L, p, { topic: 'Time batching', prompt: `Time batching: each variant is made every 2 days (${half} setups/day). Minutes needed per day?`, answer: f2_.need, tol: 0.005, dp: 0, unit: 'min',
+    hint: 'Same volume per day, fewer setups.', solution: `<div class="formula">${f0(f2_.tp)} + ${half} × ${d.co} = ${f0(f2_.need)} min ${f2_.ok ? '≤ 480: feasible' : '&gt; 480: still not feasible'}</div>` });
+  /* EX2 decoupled */
+  const ph = fresh ? [{ name: 'Phase 1', ct: 6, co: pick([8, 10, 12]), A: 0.9 }, { name: 'Phase 2', ct: 4, co: pick([10, 15, 20]), A: pick([0.8, 0.85]) }, { name: 'Phase 3', ct: 5, co: 0, A: 0.7 }]
+    : [{ name: 'Phase 1', ct: 6, co: 10, A: 0.9 }, { name: 'Phase 2', ct: 4, co: 15, A: 0.8 }, { name: 'Phase 3', ct: 5, co: 0, A: 0.7 }];
+  caseBox(p, `<p><b>Decoupled line</b>, same demand (60/day, 10 variants, 480 min). Each machine changes over at every product change.</p>${phaseTable(ph, 'min')}`);
+  const m1 = SP.mbs(60, ph[0].ct, ph[0].A, ph[0].co, 480), m2 = SP.mbs(60, ph[1].ct, ph[1].A, ph[1].co, 480);
+  OG.numQ(L, p, { topic: 'Minimum batch size', prompt: 'Phase 1: maximum number of setups per day?', answer: m1.floor, abs: 0, alts: [m1.round, m1.X], dp: 0, unit: 'setups',
+    hint: 'T<sub>p</sub> + X × C/O = T<sub>a</sub>; solve for X and keep whole setups.', solution: `<div class="formula">(60 × ${ph[0].ct})/${ph[0].A} + X × ${ph[0].co} = 480 → X = ${f2(m1.X)} → ${m1.floor}</div>` });
+  OG.numQ(L, p, { topic: 'Minimum batch size', prompt: 'Phase 1: minimum batch size?', answer: m1.mbs, tol: 0.01, alts: [m1.mbsRound], dp: 2, unit: 'pc/batch', hint: 'MBS = daily production / max setups per day.', solution: `<div class="formula">60 / ${m1.floor} = ${f2(m1.mbs)} pc/batch</div>` });
+  OG.numQ(L, p, { topic: 'Minimum batch size', prompt: 'Phase 2: minimum batch size?', answer: m2.mbs, tol: 0.01, alts: [m2.mbsRound], dp: 2, unit: 'pc/batch', hint: 'Same steps with phase 2 data.', solution: `<div class="formula">(60 × ${ph[1].ct})/${ph[1].A} + X × ${ph[1].co} = 480 → X = ${f2(m2.X)} → ${m2.floor} · MBS = 60/${m2.floor} = ${f2(m2.mbs)}</div>` });
+  const sysM = Math.max(m1.mbs, m2.mbs);
+  OG.numQ(L, p, { topic: 'Minimum batch size', prompt: 'Minimum batch size of the decoupled system (phase 3 has no changeover)?', answer: sysM, tol: 0.01, dp: 2, unit: 'pc/batch',
+    hint: 'Phases are independent: the most constraining phase sets it.', solution: `<div class="formula">max(${f2(m1.mbs)}, ${f2(m2.mbs)}, no limit) = ${f2(sysM)} pc/batch</div>` });
+  /* EX3 coupled, parallel setups */
+  const c = fresh ? { A: [0.9, 1, pick([0.9, 0.95])], co: [10, pick([12, 15]), 0] } : { A: [0.9, 1, 0.95], co: [10, 15, 0] };
+  const Ac = SP.prod(c.A), coMax = Math.max(...c.co), m3 = SP.mbs(60, 6, Ac, coMax, 480);
+  caseBox(p, `<p><b>Coupled line</b>, C/T 6/4/5 min, C/O ${c.co.join('/')} min, A ${c.A.map(a => pct(a)).join(' / ')}. Setups are done in parallel.</p>`);
+  OG.numQ(L, p, { topic: 'Coupled line', prompt: 'Maximum setups per day for the coupled system?', answer: m3.floor, abs: 0, alts: [m3.round, m3.X], dp: 0, unit: 'setups',
+    hint: 'A = product; C/T = largest; when setups run in parallel, the system stops for the longest one.', solution: `<div class="formula">A = ${c.A.map(a => fmt(a, 2)).join(' × ')} = ${f3(Ac)} · C/O = max = ${coMax} min<br>(60 × 6)/${f3(Ac)} + X × ${coMax} = 480 → X = ${f2(m3.X)}</div>` + (!fresh ? '<p class="small">The lesson rounds 3.93 up to 4 setups (MBS 15); strictly only 3 whole setups fit (MBS 20). Both are accepted.</p>' : '<p class="small">Whole setups: round down. (Rounding to the nearest is accepted too, as the lesson sometimes does.)</p>') });
+  OG.numQ(L, p, { topic: 'Coupled line', prompt: 'Minimum batch size?', answer: m3.mbs, tol: 0.01, alts: [m3.mbsRound], dp: 1, unit: 'pc/batch', hint: 'MBS = 60 / setups.', solution: `<div class="formula">60 / ${m3.floor} = ${f1(m3.mbs)} (or 60 / ${m3.round} = ${f1(m3.mbsRound)} with the lesson's rounding)</div>` });
+  /* EX4 branching variants */
+  const b = fresh ? { t1: 5, co1: pick([8, 10, 12]), co2: pick([5, 7, 9]) } : { t1: 5, co1: 10, co2: 7 };
+  const tot = b.t1 * (b.co1 + b.co2), avg = tot / 10, m4 = SP.mbs(60, 6, 0.855, avg, 480);
+  caseBox(p, `<p><b>Variants branch.</b> A coupled line with C/T 6 min and A = 0.855, but phase 1 makes <b>${b.t1} types</b> (C/O ${b.co1} min) and phase 2 turns them into <b>10 types</b> (C/O ${b.co2} min).</p>`);
+  OG.numQ(L, p, { topic: 'Coupled line', prompt: 'Average setup time per variant?', answer: avg, tol: 0.01, dp: 2, unit: 'min',
+    hint: 'The lesson\'s way: each phase-1 type change comes with a phase-2 change, so add the two changeovers for each phase-1 type and spread the total over the 10 variants.', solution: `<div class="formula">${b.t1} × (${b.co1} + ${b.co2}) = ${tot} min per day → ${tot}/10 = ${f2(avg)} min per variant</div>` });
+  OG.numQ(L, p, { topic: 'Minimum batch size', prompt: 'Minimum batch size?', answer: m4.mbs, tol: 0.01, alts: [m4.mbsRound], dp: 1, unit: 'pc/batch',
+    hint: 'Use the average setup time as C/O.', solution: `<div class="formula">421.05 + X × ${f2(avg)} = 480 → X = ${f2(m4.X)} → ${m4.floor} · MBS = 60/${m4.floor} = ${f1(m4.mbs)} (lesson: 7 setups, 8.6)</div>` });
+}
+
+/* ---------- L7 Washing Spa ---------- */
+function buildL7(p, fresh) {
+  const L = level('l7', p);
+  const gen7 = () => ({ dem: pick([1800, 2000, 2200]), sc: pick([0.04, 0.05, 0.06]), hours: 21, ct: [pick([20, 22]), pick([24, 25]), pick([23, 24])], co: [10, 5, 5], A: [pick([0.8, 0.85]), 1, pick([0.85, 0.9])], batch: pick([50, 60, 80]), range: pick([12, 15, 20]) });
+  const mc7 = g => { const P = Math.ceil(g.dem / (1 - g.sc)); return SP.maxCO(P, Math.max(...g.ct), SP.prod(g.A), g.range, 75600) / 60; };
+  let d = { dem: 2000, sc: 0.05, hours: 21, ct: [22, 25, 24], co: [10, 5, 5], A: [0.8, 1, 0.9], batch: 60, range: 15 };
+  if (fresh) do { d = gen7(); } while (mc7(d) < 0.5);
+  const ph = d.ct.map((c, i) => ({ name: 'Station ' + (i + 1), ct: c, co: d.co[i], A: d.A[i] }));
+  caseBox(p, `<p>A household-appliance maker, three stations decoupled by stocks (C/T in sec/pc). Demand <b>${f0(d.dem)} units/day</b>; 220 days a year, 3 shifts of 7 h. The final quality control scraps <b>${pct(d.sc)}</b> of what is processed.</p>${phaseTable(ph, 'sec')}`);
+  const pr = d.dem / (1 - d.sc), P = Math.ceil(pr), Ta = d.hours * 3600;
+  OG.numQ(L, p, { topic: 'Production required', prompt: 'Daily production required p?', answer: P, abs: 1, dp: 0, unit: 'pc/day',
+    hint: 'Scrap is lost after processing: p = d / (1 − scrap). Round up.', solution: `<div class="formula">p = ${f0(d.dem)}/${fmt(1 - d.sc, 2)} = ${f2(pr)} → ${P} pc/day</div>` });
+  const caps = ph.map(x => SP.capacity(Ta, x.A, x.ct)), capMin = Math.min(...caps), bi = caps.indexOf(capMin);
+  OG.numQ(L, p, { topic: 'Actual capacity', prompt: 'Single product: daily capacity of the decoupled system?', answer: capMin, tol: 0.003, dp: 0, unit: 'pc/day',
+    hint: 'Each station: T<sub>a</sub> × A / (C/T), with T<sub>a</sub> = 21 h in seconds. The slowest one sets the pace.', solution: `<div class="formula">${ph.map((x, i) => `${x.name}: ${Ta} × ${fmt(x.A, 2)} / ${x.ct} = ${f0(caps[i])}`).join('<br>')}<br>System: ${f0(capMin)} pc/day (${ph[bi].name})</div><p class="small">At a strategic level setups are left out here: their number depends on variety and can be changed.</p>` });
+  const Ac = SP.prod(d.A), ctMax = Math.max(...d.ct), capC = SP.capacity(Ta, Ac, ctMax);
+  OG.numQ(L, p, { topic: 'Coupled line', prompt: 'And if the stations were coupled?', answer: capC, tol: 0.003, dp: 0, unit: 'pc/day',
+    hint: 'Largest C/T; A = product.', solution: `<div class="formula">A = ${d.A.map(a => fmt(a, 2)).join(' × ')} = ${f3(Ac)} · C/T = ${ctMax} s<br>${Ta} × ${f3(Ac)} / ${ctMax} = ${f0(capC)} pc/day ${capC >= P ? '≥' : '&lt;'} p = ${P}</div>` });
+  const S = Math.ceil(P / d.batch);
+  OG.numQ(L, p, { topic: 'Feasibility check', prompt: `Multi-product, batches of <b>${d.batch}</b>, a setup at every station for each batch. Setups per day?`, answer: S, abs: 0, alts: [P / d.batch], dp: 0, unit: 'setups',
+    hint: 'p / batch size, rounded up.', solution: `<div class="formula">${P}/${d.batch} = ${f2(P / d.batch)} → ${S} setups/day</div>` });
+  const fs = ph.map(x => SP.feas(P, x.ct, x.A, S, x.co * 60, Ta)), worstI = fs.reduce((bi, f, i) => (f.need > fs[bi].need ? i : bi), 0);
+  OG.numQ(L, p, { topic: 'Feasibility check', prompt: `Seconds per day needed at <b>${ph[worstI].name}</b> (T<sub>p</sub> + T<sub>su</sub>)?`, answer: fs[worstI].need, tol: 0.002, dp: 0, unit: 's',
+    hint: 'T<sub>p</sub> = p × C/T / A, T<sub>su</sub> = setups × C/O in seconds.', solution: `<div class="formula">${fs.map((f, i) => `${ph[i].name}: (${ph[i].ct} × ${P})/${ph[i].A} + ${S} × ${ph[i].co} × 60 = ${f0(f.need)} ${f.ok ? '≤' : '&gt;'} ${Ta}`).join('<br>')}</div>` });
+  const allOk = fs.every(f => f.ok);
+  OG.mcq(L, p, { topic: 'Feasibility check', prompt: `Can the decoupled system work in batches of ${d.batch}?`, keepOrder: true,
+    options: [{ t: allOk ? 'Yes: every station fits in 21 h' : `No: ${fs.filter(f => !f.ok).map((f, i) => ph[fs.indexOf(f)].name).join(', ')} needs more than the ${f0(Ta)} s available`, ok: true }, { t: allOk ? 'No: the coupled capacity is too low' : 'Yes: the system capacity exceeds demand', why: 'Setups change the picture: check each station with its setups.' }] });
+  const mc = SP.maxCO(P, ctMax, Ac, d.range, Ta) / 60;
+  OG.numQ(L, p, { topic: 'Coupled line', prompt: `Range of <b>${d.range} products</b>, all made every day, coupled line. Maximum changeover time per setup?`, answer: mc, tol: 0.01, dp: 2, unit: 'min',
+    hint: 'Solve T<sub>p</sub> + range × X = T<sub>a</sub> for X with the coupled C/T and A.', solution: `<div class="formula">(${ctMax} × ${P})/${f3(Ac)} + ${d.range} × X × 60 = ${Ta} → X = (${Ta} − ${f0(SP.Tp(P, ctMax, Ac))}) / (${d.range} × 60) = ${f2(mc)} min/setup</div>` + (mc <= 0 ? '<p class="small">Negative: even with zero setups the coupled line cannot make the volume.</p>' : '') });
+  OG.reflect(L, p, { unofficial: true, topic: 'Setup reduction', prompt: 'What would you do so the line can run batches of 60, and what else would you gain?',
+    model: '<p>Attack the constraint at station 1: cut its 10-minute changeover (SMED: move internal setup work to external, standardise, quick fixtures) and raise its 80% availability (maintenance, fewer micro-stops). Either one frees the time it lacks.</p><p>Gains beyond feasibility: smaller batches possible, so less stock of unrequested products, shorter response times, more flexibility to make every product more often, less congestion and throughput-time variability.</p>' });
+}
+
+/* ---------- L8 MTCF ---------- */
+function buildL8(p, fresh) {
+  const L = level('l8', p);
+  const d = fresh ? { dem: pick([2400, 3000]), sc: pick([0.1, 0.2]), shift: 2, ct: [5, pick([8, 9]), pick([9, 10])], A: [0.9, pick([0.8, 0.85]), 0.85], col: pick([3, 4, 5]), cas: pick([2, 3]), coP: pick([10, 15, 20]), coA: pick([4, 5, 6]), Aeq: 0.9 }
+    : { dem: 3000, sc: 0.2, shift: 2, ct: [5, 9, 10], A: [0.9, 0.8, 0.85], col: 4, cas: 3, coP: 15, coA: 5, Aeq: 0.9 };
+  const Ta = 2 * (8 * 60 - 30) * 60, P = d.dem / (1 - d.sc);
+  caseBox(p, `<p>A watchmaker: demand <b>${f0(d.dem)} watches/day</b>, very steady; unmet demand means overtime. 100% end-of-line control rejects <b>${pct(d.sc)}</b>. Two shifts of 8 h with two 15-minute breaks each. Three stages decoupled by stock:</p>
+  <div class="tbl"><table><thead><tr><th>Stage</th><th>C/T</th><th>Uptime</th></tr></thead><tbody><tr><td>Painting*</td><td>${d.ct[0]} s</td><td>${pct(d.A[0])}</td></tr><tr><td>Case assembly</td><td>${d.ct[1]} s</td><td>${pct(d.A[1])}</td></tr><tr><td>Band mounting</td><td>${d.ct[2]} s</td><td>${pct(d.A[2])}</td></tr></tbody></table></div><p class="small">* C/T per hand; every watch has 2 hands.</p>`);
+  OG.numQ(L, p, { topic: 'Production required', prompt: 'Available time per day, in seconds?', answer: Ta, tol: 0.001, dp: 0, unit: 's', hint: 'Breaks are not available time.', solution: `<div class="formula">2 shifts × (480 − 30) min = 900 min = ${f0(Ta)} s</div>` });
+  OG.numQ(L, p, { topic: 'Production required', prompt: 'Daily production required?', answer: P, tol: 0.002, dp: 0, unit: 'watches', hint: 'p = d / (1 − reject rate).', solution: `<div class="formula">${f0(d.dem)}/${fmt(1 - d.sc, 2)} = ${f0(P)}</div>` });
+  const loads = [SP.Tp(P, 2 * d.ct[0], d.A[0]), SP.Tp(P, d.ct[1], d.A[1]), SP.Tp(P, d.ct[2], d.A[2])];
+  OG.numQ(L, p, { topic: 'Feasibility check', prompt: 'Single product, no setups: seconds per day the <b>painting</b> stage needs?', answer: loads[0], tol: 0.002, dp: 0, unit: 's',
+    hint: 'Two hands per watch.', solution: `<div class="formula">(2 × ${d.ct[0]} × ${f0(P)})/${d.A[0]} = ${f0(loads[0])} s · assembly ${f0(loads[1])} · mounting ${f0(loads[2])} (all vs ${f0(Ta)})</div>` });
+  const ok1 = loads.every(x => x <= Ta);
+  OG.mcq(L, p, { topic: 'Feasibility check', prompt: 'Is overtime needed with a single product?', keepOrder: true,
+    options: [{ t: ok1 ? 'No: every stage fits in the available time' : 'Yes: at least one stage exceeds the available time', ok: true }, { t: ok1 ? 'Yes: the stages are not balanced' : 'No: the stages are decoupled', why: 'Compare each stage\'s load with T<sub>a</sub>.' }] });
+  caseBox(p, `<p><b>Variants.</b> Hands come in <b>${d.col} colours</b> (colour change ${d.coP} min at painting); each colour is mounted on <b>${d.cas} case types</b> (case change ${d.coA} min at assembly). Band mounting has no setup.</p>`);
+  OG.numQ(L, p, { topic: 'Minimum batch size', prompt: 'How many finished products are in the range?', answer: d.col * d.cas, abs: 0, dp: 0, hint: 'Colours × cases.', solution: `<div class="formula">${d.col} × ${d.cas} = ${d.col * d.cas}</div>` });
+  const mp = SP.mbs(P, 2 * d.ct[0], d.A[0], d.coP * 60, Ta), ma = SP.mbs(P, d.ct[1], d.A[1], d.coA * 60, Ta);
+  OG.numQ(L, p, { topic: 'Minimum batch size', prompt: 'Painting: minimum batch size (watches per batch)?', answer: mp.mbs, tol: 0.01, alts: [mp.mbsRound, mp.mbsExact], dp: 1, unit: 'watches',
+    hint: 'Max setups X from T<sub>p</sub> + X × C/O = T<sub>a</sub>, keep whole setups, then p / X.', solution: `<div class="formula">${f0(loads[0])} + X × ${d.coP} × 60 = ${f0(Ta)} → X = ${f2(mp.X)} → ${mp.floor} · MBS = ${f0(P)}/${mp.floor} = ${f1(mp.mbs)}</div>` });
+  OG.numQ(L, p, { topic: 'Minimum batch size', prompt: 'Case assembly: minimum batch size?', answer: ma.mbs, tol: 0.01, alts: [ma.mbsRound, ma.mbsExact], dp: 1, unit: 'watches',
+    hint: 'Same steps.', solution: `<div class="formula">${f0(loads[1])} + X × ${d.coA} × 60 = ${f0(Ta)} → X = ${f2(ma.X)} → ${ma.floor} · MBS = ${f0(P)}/${ma.floor} = ${f1(ma.mbs)}</div><p class="small">The decoupled system's minimum batch is the larger: ${f1(Math.max(mp.mbs, ma.mbs))}. Mounting has no setup, so no constraint.</p>` });
+  const Ac = SP.prod(d.A);
+  const ctC = Math.max(2 * d.ct[0], d.ct[1], d.ct[2]);
+  const fcc = SP.feas(P, ctC, Ac, 0, 0, Ta);
+  OG.numQ(L, p, { topic: 'Coupled line', prompt: 'Single product, line <b>coupled</b>: overtime needed per day, in seconds (0 if none)?', answer: Math.max(0, fcc.over), abs: Math.max(5, fcc.need * 0.002), dp: 0, unit: 's',
+    hint: 'C/T = slowest stage (painting needs 2 hands per watch); A = product of uptimes.', solution: `<div class="formula">C/T = ${ctC} s · A = ${d.A.map(a => fmt(a, 2)).join(' × ')} = ${f3(Ac)}<br>(${ctC} × ${f0(P)})/${f3(Ac)} = ${f0(fcc.need)} s vs ${f0(Ta)} → overtime ${f0(Math.max(0, fcc.over))} s ≈ ${f2(Math.max(0, fcc.over) / 3600)} h</div>` });
+  /* Q4 coupled, A = 0.9 each, variants */
+  const A4 = Math.pow(d.Aeq, 3), perCol = Math.max(d.coP, d.coA) + (d.cas - 1) * d.coA, tsu = d.col * perCol;
+  const f4 = SP.feas(P, ctC, A4, 1, tsu * 60, Ta);
+  OG.numQ(L, p, { topic: 'Coupled line', prompt: 'Coupled, every stage at 90% uptime, the whole range every day. Total setup time per day (setups run in parallel)?', answer: tsu, abs: 0.5, dp: 0, unit: 'min',
+    hint: 'For each colour: the colour change and the first case change happen together (take the longer), then the remaining case changes one by one.', solution: `<div class="formula">${d.col} colours × (${Math.max(d.coP, d.coA)} + ${d.cas - 1} × ${d.coA}) = ${tsu} min</div>` });
+  OG.numQ(L, p, { topic: 'Coupled line', prompt: 'Overtime needed per day, in seconds (0 if none)?', answer: Math.max(0, f4.over), abs: Math.max(5, f4.need * 0.002), dp: 0, unit: 's',
+    hint: 'A = 0.9³; add the setup time.', solution: `<div class="formula">(${ctC} × ${f0(P)})/${f3(A4)} + ${tsu} × 60 = ${f0(f4.tp)} + ${f0(tsu * 60)} = ${f0(f4.need)} s vs ${f0(Ta)} → overtime ${f0(Math.max(0, f4.over))} s ≈ ${f1(Math.max(0, f4.over) / 60)} min</div>` });
+  const avg = tsu / (d.col * d.cas), m4 = SP.mbs(P, ctC, A4, avg * 60, Ta);
+  OG.numQ(L, p, { topic: 'Minimum batch size', prompt: 'Minimum batch size to avoid overtime?', answer: m4.mbs, tol: 0.01, alts: [m4.mbsRound, m4.mbsExact], dp: 0, unit: 'watches',
+    hint: 'Average changeover = total setup time / range; then max setups and p / X.', solution: `<div class="formula">avg C/O = ${tsu}/${d.col * d.cas} = ${f2(avg)} min<br>${f0(f4.tp)} + X × ${f2(avg)} × 60 = ${f0(Ta)} → X = ${f2(m4.X)} → ${m4.floor} · MBS = ${f0(P)}/${m4.floor} = ${f1(m4.mbs)}</div><p class="small">If instead the goal were all ${d.col * d.cas} variants daily, set X = ${d.col * d.cas} and solve for the setup time to reach.</p>` });
+}
+
+/* ---------- Lab ---------- */
+function buildLab(p) {
+  p.append(el('p', { class: 'muted small' }, 'A closed production line: a fixed number of jobs (the WIP) circulates; when one finishes, a new one starts. Pick the line and the WIP, and the simulator runs it to measure throughput and throughput time. The lines on the charts are the course\'s best case and worst case, plus the practical worst case from Factory Physics.'));
+  const st = { n: 4, t: 2, w: 2, mode: 'det', unbal: false };
+  const ctl = el('div', { class: 'labctl' });
+  const slider = (label, key, min, max, step, unit) => { const v = el('b', { class: 'mono' }, st[key] + unit); const i = el('input', { type: 'range', min, max, step, value: st[key] }); i.oninput = () => { st[key] = +i.value; v.textContent = st[key] + unit; run(); }; return el('label', { class: 'sl' }, el('span', { class: 'lr' }, el('span', null, label), v), i); };
+  const seg = (name, opts, key) => { const s = el('div', { class: 'seg', role: 'group', 'aria-label': name }); opts.forEach(([v, t]) => { const b = el('button', { type: 'button', class: st[key] === v ? 'on' : '' }, t); b.onclick = () => { st[key] = v; s.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); run(); }; s.append(b); }); return el('div', { class: 'stack', style: 'gap:4px' }, el('span', { class: 'small muted' }, name), s); };
+  ctl.append(slider('Stations', 'n', 2, 8, 1, ''), slider('Process time per station', 't', 1, 4, 0.5, ' h'), slider('WIP (jobs in the line)', 'w', 1, 24, 1, ''),
+    seg('Process times', [['det', 'Fixed'], ['exp', 'Random'], ['batch', 'One batch']], 'mode'), seg('Balance', [[false, 'Balanced'], [true, 'One slow station']], 'unbal'));
+  const line = el('div'); const meter = el('div', { class: 'meter' });
+  const ch1 = el('div', { class: 'chart' }), ch2 = el('div', { class: 'chart' }), goals = el('div', { class: 'goals' });
+  const legend = () => el('div', { class: 'legend' }, el('span', null, el('i', { style: 'background:var(--good)' }), 'best case'), el('span', null, el('i', { style: 'background:var(--warn)' }), 'practical worst case'), el('span', null, el('i', { style: 'background:var(--bad)' }), 'worst case'), el('span', null, el('i', { style: 'background:var(--accent);height:8px;width:8px;border-radius:50%' }), 'simulated'));
+  p.append(ctl, line, meter, el('div', { class: 'two' }, el('div', null, el('h3', null, 'Throughput vs WIP'), ch1), el('div', null, el('h3', null, 'Throughput time vs WIP'), ch2)),
+    el('div', { class: 'panel', style: 'padding:12px 14px' }, el('h3', null, 'Challenges'), goals),
+    el('p', { class: 'small muted' }, 'Model: one machine per station, first-in first-out, unlimited buffers. "Fixed" means every job takes exactly the process time. "Random" draws exponential process times with the same mean; for a balanced line this is exactly the practical worst case. "One batch" moves all jobs together, which is the worst case. "One slow station" makes the middle station 50% slower. Each point averages 3,000 jobs (6,000 when random).'));
+  const done = new Set();
+  const cache = {};
+  function sim(times, w, mode) {
+    const key = times.join(',') + '|' + w + '|' + mode; if (cache[key]) return cache[key];
+    let r;
+    if (mode === 'batch') { const T0 = times.reduce((a, b) => a + b, 0); r = { TH: 1 / T0, CT: w * T0 }; }
+    else r = SP.closedLine(times, w, mode, mode === 'exp' ? 6000 : 3000, 11);
+    return (cache[key] = r);
+  }
+  function run() {
+    const times = Array.from({ length: st.n }, (_, i) => st.unbal && i === Math.floor(st.n / 2) ? st.t * 1.5 : st.t);
+    const T0 = times.reduce((a, b) => a + b, 0), rb = 1 / Math.max(...times), W0 = rb * T0;
+    line.innerHTML = ''; line.append(lineSvg(st.n, times.map((x, i) => 'S' + (i + 1) + ' · ' + fmt(x, 1) + 'h'), st.unbal ? [Math.floor(st.n / 2)] : []));
+    const me = sim(times, st.w, st.mode);
+    meter.innerHTML = '';
+    [['Throughput (jobs/h)', f3(me.TH), ''], ['Throughput time (h)', f1(me.CT), ''], ['Little check TH × CT', f2(me.TH * me.CT) + ' ≈ WIP ' + st.w, ''], ['Bottleneck rate r_b', f3(rb), ''], ['Raw process time T0', f1(T0) + ' h', ''], ['Critical WIP W0', f2(W0), '']]
+      .forEach(([k, v, c]) => meter.append(el('div', null, el('b', { class: c }, v), el('small', null, k))));
+    const ws = Array.from({ length: 24 }, (_, i) => i + 1);
+    const pts = ws.map(w => [w, sim(times, w, st.mode)]);
+    const bestS = ws.map(w => [w, SP.best(w, T0, rb)]), pwS = ws.map(w => [w, SP.pwc(w, T0, rb)]), worS = ws.map(w => [w, SP.worst(w, T0)]);
+    OG.lineChart(ch1, { width: 380, height: 230, label: 'Throughput vs WIP', xmin: 1, xmax: 24, ymin: 0, ymax: rb * 1.15, ydp: rb * 1.15 < 1 ? 2 : 1, xlabels: [[1, '1'], [6, '6'], [12, '12'], [18, '18'], [24, '24']],
+      bands: [{ x0: st.w - 0.15, x1: st.w + 0.15, color: 'var(--accent)', op: 0.35 }],
+      series: [{ pts: bestS.map(([w, r]) => [w, r.TH]), color: 'var(--good)', width: 2 }, { pts: pwS.map(([w, r]) => [w, r.TH]), color: 'var(--warn)', width: 2, dash: '5 4' }, { pts: worS.map(([w, r]) => [w, r.TH]), color: 'var(--bad)', width: 2 }, { pts: pts.map(([w, r]) => [w, r.TH]), color: 'var(--accent)', width: 0, dots: true }] });
+    const yMax = Math.min(24 * T0, Math.max(...pts.map(x => x[1].CT), 24 / rb) * 1.1);
+    OG.lineChart(ch2, { width: 380, height: 230, label: 'Throughput time vs WIP', xmin: 1, xmax: 24, ymin: 0, ymax: yMax, ydp: 0, xlabels: [[1, '1'], [6, '6'], [12, '12'], [18, '18'], [24, '24']],
+      bands: [{ x0: st.w - 0.15, x1: st.w + 0.15, color: 'var(--accent)', op: 0.35 }],
+      series: [{ pts: bestS.map(([w, r]) => [w, r.CT]), color: 'var(--good)', width: 2 }, { pts: pwS.map(([w, r]) => [w, r.CT]), color: 'var(--warn)', width: 2, dash: '5 4' }, { pts: worS.filter(([w, r]) => r.CT <= yMax).map(([w, r]) => [w, r.CT]).concat(T0 < yMax ? [[yMax / T0, yMax]] : []), color: 'var(--bad)', width: 2 }, { pts: pts.map(([w, r]) => [w, Math.min(r.CT, yMax)]), color: 'var(--accent)', width: 0, dots: true }] });
+    ch1.append(legend()); ch2.append(legend());
+    const atCrit = () => { const prev = st.w > 1 ? sim(times, st.w - 1, 'det').TH : 0; return st.mode === 'det' && me.TH >= 0.99 * rb && prev < 0.99 * rb; };
+    const ch = [
+      { id: 'c1', t: 'Balanced deterministic line: find the smallest WIP where throughput hits r_b (the critical WIP)', f: () => !st.unbal && atCrit() },
+      { id: 'c2', t: 'Random times: reach 80% of r_b (tip: fewer stations need less WIP). How much WIP did it take compared with the deterministic line?', f: () => st.mode === 'exp' && me.TH >= 0.8 * rb },
+      { id: 'c3', t: 'Move as one batch with WIP ≥ 8 and see throughput stuck at 1/T0', f: () => st.mode === 'batch' && st.w >= 8 },
+      { id: 'c4', t: 'Unbalance the line and find its critical WIP in deterministic mode: the smallest WIP that reaches r_b', f: () => st.unbal && atCrit() },
+    ];
+    goals.innerHTML = '';
+    ch.forEach(c => { if (c.f()) done.add(c.id); const ok = done.has(c.id); goals.append(el('span', { class: ok ? 'ok' : '' }, el('i', null, ok ? '✓' : '○'), c.t)); });
+  }
+  run();
+}
+
+const start = (location.hash || '').slice(1);
+go(LEVELS.some(l => l.id === start) ? start : 'map');
+</script>
+</body>
+</html>

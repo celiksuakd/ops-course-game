@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>World 3 · Yield Management</title>
+<meta name="description" content="Yield Management world of the Ops Course Game: concept map, ten levels (why yield management, allocation and the z-table, marginal analysis, Futura, conference, sport event, Marcus, overbooking, EMSR, past exams) and a hotel simulator for protection level and overbooking.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="shared/core.css">
+<style>
+:root{--accent:var(--w3)}
+.intro{max-width:70ch;margin-bottom:18px}
+.done-banner{border:2px solid var(--good);border-radius:8px;padding:14px 16px;background:var(--card);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-top:18px}
+.done-banner .stars{font-size:1.3rem}
+.case{border-left:4px solid var(--accent);padding:10px 14px;background:var(--card);border-radius:0 6px 6px 0;font-size:.93rem}
+.case p+p{margin-top:8px}
+.case ul{margin:6px 0 0;padding-left:18px}
+details.zt{font-size:.85rem}
+details.zt summary{cursor:pointer;color:var(--accent);font-weight:600}
+details.zt table{margin-top:8px;font-size:.76rem}
+details.zt td,details.zt th{padding:3px 6px}
+details.zt td.hl{background:var(--soft);outline:2px solid var(--accent);outline-offset:-2px;font-weight:600}
+.labctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end}
+.goals{display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.goals span{display:flex;gap:8px;align-items:baseline}
+.goals i{font-style:normal;font-family:var(--f-mono)}
+.goals .ok i{color:var(--good)}
+.rooms{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;max-width:520px}
+.rooms i{aspect-ratio:1;border-radius:2px;background:var(--line)}
+.rooms i.f{background:var(--accent)}
+.rooms i.d{background:var(--w2)}
+.rooms i.e{background:transparent;border:1px dashed var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="stack" style="gap:4px">
+      <a class="back" href="index.html">← All worlds</a>
+      <div class="eyebrow">World 3</div>
+      <h1>Yield Management</h1>
+    </div>
+    <div class="tools">
+      <span class="pill" id="starPill">★ 0</span>
+      <button class="btn small ghost" id="theme" type="button">Dark mode</button>
+    </div>
+  </header>
+  <p class="intro muted">Yield Management parts 1–2, the YM game launch and exercise sets 1–3. The method is the course's: marginal analysis with C<sub>u</sub> and C<sub>o</sub>, z read from the standard normal table (closest entry; for a probability below 0.5 look up 1 − p and put a minus sign), protection levels rounded to the nearest seat. Answers built on z also accept the neighbouring table entry and the exact z. Keep a calculator ready; the table is under every question that needs it.</p>
+  <nav class="lvnav" id="nav" aria-label="Levels"></nav>
+  <main id="stage"></main>
+</div>
+<script src="shared/core.js"></script>
+<script src="shared/yield.js"></script>
+<script>
+const W = 'w3';
+const { el, rnd, pick, shuffle, fmt, pct } = OG;
+OG.themeButton(document.getElementById('theme'));
+const f0 = n => fmt(n, 0), f1 = n => fmt(n, 1), f2 = n => fmt(n, 2), f3 = n => fmt(n, 3), f4 = n => fmt(n, 4);
+const zs = z => (z < 0 ? '−' : '') + fmt(Math.abs(z), 2);
+const sgn = n => (n < 0 ? '− ' + fmt(Math.abs(n), 2) : '+ ' + fmt(n, 2));
+
+/* =================== CONCEPT MAP =================== */
+const NODES = [
+  { id: 'hub', x: 500, y: 300, w: 190, hub: true, label: ['Yield', 'management'], info: {
+    def: 'Acting on demand and capacity together to sell the right capacity to the right customer, at the right time, at the right price, so as to maximise profit. It uses what operations learn about customer behaviour while delivering the service.',
+    when: 'Airlines, trains, ferries, car rental, hotels, cruises, tour operators, cinemas and theatres, golf courses, advertising space, restaurants.',
+    trap: 'Filling the plane or hotel at the low rate is easy. It is not the goal: it saturates capacity but does not maximise profit.' } },
+  { id: 'hist', x: 150, y: 50, w: 200, label: ['Origins: airlines', 'after 1978'], info: {
+    def: 'The 1978 US Airline Deregulation Act freed prices. New low-cost carriers arrived and widened the market. American Airlines, with high fixed costs, could not just cut prices: it sold some otherwise empty seats cheaply while protecting the rest for business travellers.',
+    formula: 'Result reported in the lesson: about $1.5 billion of extra revenue in 3 years.',
+    trap: 'The hard part was allocating capacity between classes without cannibalisation: people willing to pay a lot buying the cheap seats.' } },
+  { id: 'fit', x: 150, y: 130, w: 200, label: ['When YM fits'], info: {
+    def: 'Fixed capacity · market can be segmented · limited capacity per segment · perishable inventory · sold or booked in advance · uncertain demand · low marginal sales cost and high fixed costs · high cost to change capacity.',
+    trap: 'If capacity can be changed cheaply, or the product can be stored, you do not need YM: you adjust capacity or stock instead.' } },
+  { id: 'tools', x: 150, y: 215, w: 200, label: ['The YM toolbox'], info: {
+    def: '<b>1. Capacity allocation</b>: price policies, demand forecast, protection policies (protection level). <b>2. Overbooking</b>: accept more bookings than capacity to cover no-shows.',
+    formula: 'Forecast data at high detail: origin, destination, rate, day of the week, timetable; demand per category/rate/period, price elasticity.',
+    trap: 'Forecast difficulties: seasonality, trend, special events, competitors, and small changes in one variable with large effects on others.' } },
+  { id: 'fence', x: 150, y: 300, w: 200, label: ['Fences against', 'cannibalisation'], info: {
+    def: 'Segmentation elements that keep each customer in their own rate: restrictions on the purchase (cancellation option, number of units), purchase volume (single vs group), duration of use (1 day vs a week), customer "value".',
+    when: 'Example: a ticketing site caps purchases at 6 tickets; airlines tie cheap fares to advance purchase, no refunds, a Saturday-night stay.',
+    trap: 'Price discrimination only works if customers cannot move out of their segment.' } },
+  { id: 'close', x: 150, y: 385, w: 200, label: ['Rate closing', 'by occupancy'], info: {
+    def: 'A hotel chain with 4 rates (groups, promotions, corporate, transient) closes discounted rates as rooms fill up.',
+    formula: '0–30% sold: all rates open · 30–50%: lowest promo (group) closed · 50–80%: all special rates closed except corporate · 80–100%: full rate only.',
+    trap: 'The average price rises with occupancy: the cheapest rates disappear first.' } },
+  { id: 'pay', x: 150, y: 470, w: 200, label: ['Booking & payment', 'timing'], info: {
+    def: 'Booking, paying and delivering the service can happen in different orders. Whether a no-show has already paid, and which costs you have already committed when the rate changes, decide what goes into C<sub>u</sub> and C<sub>o</sub>.',
+    trap: 'Exercises usually say tickets are non-refundable: a no-show still pays, and the empty seat can be resold last minute.' } },
+  { id: 'alloc', x: 850, y: 50, w: 190, label: ['Deterministic', 'allocation'], info: {
+    def: 'If you knew each segment\'s size and willingness to pay, you would just fill capacity from the highest margin down.',
+    formula: 'max Σ M<sub>j</sub>X<sub>j</sub> subject to X<sub>j</sub> ≤ N<sub>j</sub>, Σ X<sub>j</sub> ≤ C. Example: 230/180/160/120/40 € with 20/30/40/50/50 people and 110 seats → 20, 30, 40, 20, 0.',
+    trap: 'Reality: the cheap customers book first and the expensive ones later, and their number is uncertain. Hence protection levels.' } },
+  { id: 'pl', x: 850, y: 130, w: 190, label: ['Protection level S1'], info: {
+    def: 'Seats kept for the full-price customers who arrive later. The discounted class gets A<sub>2</sub> = C − S<sub>1</sub>.',
+    formula: 'S<sub>1</sub> = µ + z·σ, with z such that P(X<sub>1</sub> ≤ S<sub>1</sub>) = C<sub>u</sub>/(C<sub>u</sub> + C<sub>o</sub>).',
+    trap: 'The same logic sizes dresses for a season, newspapers, bread: any time you commit capacity before uncertain demand.' } },
+  { id: 'ma', x: 850, y: 215, w: 190, label: ['Marginal analysis'], info: {
+    def: 'Protect one more seat as long as the expected cost of underestimating is at least the expected cost of overestimating.',
+    formula: 'P(X<sub>1</sub> &gt; S<sub>1</sub>)·C<sub>u</sub> ≥ P(X<sub>1</sub> ≤ S<sub>1</sub>)·C<sub>o</sub> → P(X<sub>1</sub> ≤ S<sub>1</sub>) ≥ C<sub>u</sub>/(C<sub>u</sub> + C<sub>o</sub>). Simplest case: C<sub>u</sub> = P<sub>f</sub> − P<sub>d</sub>, C<sub>o</sub> = P<sub>d</sub>.',
+    trap: 'C<sub>u</sub>: you protected too few, sold a seat cheap that a full-price customer wanted. C<sub>o</sub>: you protected too many, a protected seat stays empty.' } },
+  { id: 'cuco', x: 850, y: 300, w: 190, label: ['Finding Cu and Co'], info: {
+    def: 'Draw the time line: start of sales, change of rate, event. Costs paid <i>before</i> the change of rate for a seat are already spent whatever happens; costs paid later (or per actual participant) are saved if the seat stays empty.',
+    formula: 'Same cost for both classes, paid in advance → not differential, drop it. Class-specific or post-event costs → keep them, weighted by the share who use them (e.g. 0.7 × dinner, 0.6 × 0.9 × buffet).',
+    trap: 'Costs paid by a sponsor, fixed costs (rent, staff, stand) and costs both classes share do not enter C<sub>u</sub>/C<sub>o</sub>.' } },
+  { id: 'norm', x: 850, y: 385, w: 190, label: ['Normal toolkit'], info: {
+    def: 'Demand X<sub>1</sub> ~ N(µ, σ). Convert to z = (x − µ)/σ and read Φ(z) in the table.',
+    formula: 'σ from "P(X ≤ k) = p": σ = (k − µ)/z<sub>p</sub>. From "P(a ≤ X ≤ b) = p" (symmetric): P(X ≤ b) = (1 − p)/2 + p. If p &lt; 0.5: z = −z<sub>1−p</sub>.',
+    trap: 'Variance given? σ = √variance (Marcus: variance 15 → σ = 3.87; Easy-Fly: variance 70 → σ = 8.37).' } },
+  { id: 'lm', x: 850, y: 470, w: 190, label: ['Last-minute tickets', '& no-shows'], info: {
+    def: 'A cheap last-minute rate fills protected seats left empty and seats of no-shows (who already paid).',
+    formula: 'C<sub>o</sub> drops by the last-minute price (an empty protected seat now earns it). Each discounted (or full) seat gains no-show × LM price. Futura: C<sub>o</sub> = 40 + 15 − 150 + (320 − 25 + 0.1 × 150) = 215.',
+    trap: 'Lower C<sub>o</sub> → higher ratio → higher protection level: protecting is less risky.' } },
+  { id: 'ob', x: 500, y: 95, w: 200, label: ['Overbooking'], info: {
+    def: 'Accept more bookings than capacity because some customers do not show up.',
+    formula: 'C<sub>u</sub> = a room stays empty (lost net margin). C<sub>o</sub> = a guest is walked (taxi, dinner, other hotel) minus what they already paid. Accept the largest number n with P(shows ≤ C) ≥ C<sub>o</sub>/(C<sub>u</sub> + C<sub>o</sub>); shows ~ Binomial(n, 1 − no-show).',
+    trap: 'Fixed costs (staff per day) do not count. A loss-of-image cost raises C<sub>o</sub> and cuts the overbooking.' } },
+  { id: 'emsr', x: 500, y: 510, w: 200, label: ['EMSR heuristic', '(3+ fares)'], info: {
+    def: 'Expected Marginal Seat Revenue: nested protection levels for class 1, classes 1+2, … The cheapest class gets what is left.',
+    formula: 'f<sub>i</sub> = Σ f<sub>j</sub>µ<sub>j</sub>/Σ µ<sub>j</sub> (j ≤ i) · P(D<sub>i</sub> ≤ θ<sub>i</sub>) = 1 − f<sub>i+1</sub>/f<sub>i</sub> · θ<sub>i</sub> = µ(i) + z·σ(i), µ(i) = Σµ<sub>j</sub>, σ(i) = √Σσ<sub>j</sub>².',
+    trap: 'Add the variances, not the standard deviations. Cutting the cheapest price changes only the last protection level.' } },
+];
+const EDGES = NODES.filter(n => n.id !== 'hub').map(n => ['hub', n.id]).concat([['pl', 'ma'], ['ma', 'cuco'], ['ma', 'norm'], ['cuco', 'lm'], ['alloc', 'pl']]);
+
+/* =================== LEVELS =================== */
+const LEVELS = [
+  { id: 'map', short: 'Map', title: 'Concept map', build: buildMap },
+  { id: 'l1', short: 'L1', title: 'Why yield management', build: buildL1 },
+  { id: 'l2', short: 'L2', title: 'Allocation and the normal table', build: buildL2 },
+  { id: 'l3', short: 'L3', title: 'Marginal analysis', build: buildL3 },
+  { id: 'l4', short: 'L4', title: 'Case: Futura gala night', build: buildL4 },
+  { id: 'l5', short: 'L5', title: 'Case: conference and break-even', build: buildL5 },
+  { id: 'l6', short: 'L6', title: 'Case: sport event and profit target', build: buildL6 },
+  { id: 'l7', short: 'L7', title: 'Case: Marcus super-car', build: buildL7 },
+  { id: 'l8', short: 'L8', title: 'Overbooking: Villa Reale hotel', build: buildL8 },
+  { id: 'l9', short: 'L9', title: 'EMSR: three fares on one flight', build: buildL9 },
+  { id: 'l10', short: 'L10', title: 'Past exam practice', build: buildL10 },
+  { id: 'lab', short: 'Lab', title: 'What-if lab: hotel night simulator', build: buildLab },
+];
+const N_LEVELS = LEVELS.filter(l => /^l\d/.test(l.id)).length;
+const nav = document.getElementById('nav'), stage = document.getElementById('stage');
+let current = 'map';
+function refreshNav() {
+  const ws = OG.worldState(W); nav.innerHTML = '';
+  LEVELS.forEach(L => { const d = ws.levels[L.id]; nav.append(el('button', { type: 'button', class: (L.id === current ? 'on ' : '') + (d ? 'done' : ''), onclick: () => go(L.id) }, L.short + (d ? ' ' + '★'.repeat(d.stars) : ''))); });
+  document.getElementById('starPill').textContent = '★ ' + Object.values(ws.levels).reduce((s, x) => s + x.stars, 0) + ' / ' + N_LEVELS * 3;
+}
+function go(id, fresh) {
+  current = id; const L = LEVELS.find(x => x.id === id);
+  stage.innerHTML = ''; refreshNav();
+  const panel = el('section', { class: 'panel stack' }); const done = OG.worldState(W).levels[id];
+  panel.append(el('div', { class: 'lvhead' }, el('h2', null, (/^L\d/.test(L.short) ? 'Level ' + L.short.slice(1) + ' · ' : '') + L.title), done ? el('span', { class: 'stars' }, '★'.repeat(done.stars) + '☆'.repeat(3 - done.stars)) : null));
+  stage.append(panel); L.build(panel, !!done || !!fresh);
+  window.scrollTo({ top: 0, behavior: 'smooth' }); try { history.replaceState(null, '', '#' + id); } catch (e) {}
+}
+function level(id, panel) {
+  return new OG.Level(W, id, ({ score, max, stars }) => {
+    refreshNav(); const idx = LEVELS.findIndex(x => x.id === id); const next = LEVELS[idx + 1];
+    panel.append(el('div', { class: 'done-banner' },
+      el('div', null, el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), el('span', { class: 'small muted' }, `Level score ${score} / ${max}. 2 points for right first time, 1 after a hint.`)),
+      el('div', { class: 'row' }, el('button', { class: 'btn small', onclick: () => go(id, true) }, 'Replay (new numbers)'), next ? el('button', { class: 'btn small primary', onclick: () => go(next.id) }, 'Next: ' + next.title + ' →') : el('a', { class: 'btn small primary', href: 'index.html' }, 'Back to the worlds'))));
+  });
+}
+function caseBox(p, html) { p.append(el('div', { class: 'case', html })); }
+
+/* the course normal table, collapsible, with the cells you need highlighted */
+function zTableBox(p, hl) {
+  const want = new Set((hl || []).map(z => Math.round(Math.abs(z) * 100)));
+  let body = '';
+  for (let r = 0; r < 30; r++) {
+    body += `<tr><th>${fmt(r / 10, 1)}</th>`;
+    for (let c = 0; c < 10; c++) { const i = r * 10 + c; body += `<td${want.has(i) ? ' class="hl"' : ''}>${Y.TABLE[i].p.toFixed(5)}</td>`; }
+    body += '</tr>';
+  }
+  const head = '<tr><th>z</th>' + Array.from({ length: 10 }, (_, c) => `<th>.0${c}</th>`).join('') + '</tr>';
+  p.append(el('details', { class: 'zt' }, el('summary', null, 'Standard normal table Φ(z) (course layout: row = first decimal, column = second)'), el('div', { class: 'tbl' }, el('table', { html: `<thead>${head}</thead><tbody>${body}</tbody>` }))));
+}
+/* worked solution for a protection level */
+function plSol(mu, sigma, Cu, Co, pr, cap, sigLabel) {
+  const L = pr.L;
+  const look = pr.ratio < 0.5
+    ? `${f3(pr.ratio)} &lt; 0.5 → look up 1 − ${f3(pr.ratio)} = ${f3(L.q)} → Φ(${fmt(Math.abs(L.z), 2)}) = ${L.row.p.toFixed(5)}, so z = ${zs(L.z)}`
+    : `closest table entry: Φ(${fmt(L.z, 2)}) = ${L.row.p.toFixed(5)} → z = ${zs(L.z)}`;
+  return `<div class="formula">P(X<sub>1</sub> ≤ S<sub>1</sub>) ≥ C<sub>u</sub>/(C<sub>u</sub>+C<sub>o</sub>) = ${fmt(Cu, 2)}/(${fmt(Cu, 2)} + ${fmt(Co, 2)}) = ${f4(pr.ratio)}<br>${look}<br>S<sub>1</sub> = µ + zσ = ${f2(mu)} ${sgn(L.z)} × ${sigLabel || f2(sigma)} = ${f2(pr.raw)} → <b>${pr.S1}</b>${cap ? `<br>Discounted class: ${cap} − ${pr.S1} = ${cap - pr.S1}` : ''}</div>`;
+}
+/* numeric question for S1 with every acceptable reading of the table */
+function plQ(L, p, o, pr) {
+  return OG.numQ(L, p, Object.assign({ answer: pr.S1, abs: 0.5, alts: pr.altInts.concat(o.extraAlts || []), dp: 0, unit: o.unit || 'seats' }, o));
+}
+const zAlts = Lk => [Lk.floor, Lk.ceil, Lk.exact];
+const P1 = n => Math.round(n * 10) / 10, P2 = n => Math.round(n * 100) / 100;
+
+/* ---------- Map ---------- */
+function buildMap(p) {
+  p.append(el('p', { class: 'muted small' }, 'Click every box: definition, formula, when to use it, exam trap. Opened boxes turn green.'));
+  const mapBox = el('div', { class: 'cmap' });
+  const info = el('div', { class: 'panel cinfo', 'aria-live': 'polite' }, el('p', { class: 'muted' }, 'Pick a concept on the map.'));
+  const cnt = el('p', { class: 'small mono muted' });
+  p.append(mapBox, info, el('div', { class: 'row', style: 'justify-content:space-between' }, cnt, el('button', { class: 'btn primary', onclick: () => go('l1') }, 'Start Level 1 →')));
+  mapBox.addEventListener('click', () => { if (matchMedia('(max-width:820px)').matches) info.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+  OG.conceptMap(mapBox, { world: W, nodes: NODES, edges: EDGES, width: 1000, height: 560, infoEl: info, onSeen: (n, t) => { cnt.textContent = `${n} / ${t} concepts opened`; } });
+  p.append(el('p', { class: 'small muted' }, 'Want to play the class hotel game itself, request by request? ', el('a', { href: 'https://celiksuakd.github.io/yield-management-game/' }, 'Yield Management game'), '. This world drills the calculations behind it.'));
+}
+
+/* ---------- L1 ---------- */
+function buildL1(p) {
+  const L = level('l1', p);
+  OG.sorter(L, p, { topic: 'When YM fits', prompt: 'Which features push a business towards yield management?', buckets: [{ id: 'y', name: 'Calls for YM' }, { id: 'n', name: 'Makes YM pointless' }],
+    items: [{ t: 'Fixed capacity (seats, rooms)', b: 'y' }, { t: 'Unsold capacity perishes at the deadline', b: 'y' }, { t: 'Customers book in advance', b: 'y' }, { t: 'High fixed costs, low cost per extra customer', b: 'y' }, { t: 'Segments with different willingness to pay', b: 'y' }, { t: 'Demand is uncertain', b: 'y' },
+      { t: 'Capacity can be changed overnight at low cost', b: 'n', why: 'then you adjust capacity instead' }, { t: 'The product can be stored for months', b: 'n', why: 'stock absorbs the demand swings' }, { t: 'Everyone values the product the same', b: 'n', why: 'no segments to price differently' }] });
+  OG.mcq(L, p, { topic: 'Origins', prompt: 'What set off yield management in the late 1970s?',
+    options: [{ t: 'Airline price deregulation in the US (1978): new low-cost carriers, and incumbents with high fixed costs had to fill empty seats without cutting every fare', ok: true, why: 'American Airlines is the classic case: about $1.5bn extra in 3 years.' },
+      { t: 'Hotels adopting online booking', why: 'Much later.' }, { t: 'Lean manufacturing moving into services', why: 'Unrelated.' }] });
+  OG.sorter(L, p, { topic: 'YM toolbox', prompt: 'Which YM tool does each item belong to?', buckets: [{ id: 'c', name: 'Capacity allocation' }, { id: 'o', name: 'Overbooking' }],
+    items: [{ t: 'Price policies per segment', b: 'c' }, { t: 'Demand forecast per rate and period', b: 'c' }, { t: 'Protection level for full-price customers', b: 'c' }, { t: 'Accept 141 bookings for 120 rooms', b: 'o' }, { t: 'Estimate the no-show rate', b: 'o' }, { t: 'Price the cost of walking a guest to another hotel', b: 'o' }] });
+  OG.mcq(L, p, { topic: 'Fences', prompt: 'A ticketing website lets you buy at most 6 tickets per order. In YM terms, why?',
+    options: [{ t: 'A restriction on the number of units: a fence against cannibalisation and resale of the cheaper rates', ok: true }, { t: 'To spread server load', why: 'Not the YM reason the lesson gives.' }, { t: 'To make overbooking easier', why: 'Overbooking is about no-shows, not order size.' }] });
+  OG.mcq(L, p, { topic: 'Rate closing', prompt: 'A hotel using the occupancy-based rate closing from the lesson is 65% sold. What can a new guest still book?',
+    options: [{ t: 'Corporate or full rate: every other special rate is closed between 50% and 80%', ok: true }, { t: 'Any rate except group', why: 'That is the 30–50% band.' }, { t: 'Only the full rate', why: 'That starts at 80%.' }, { t: 'All rates', why: 'Only below 30%.' }] });
+  OG.mcq(L, p, { topic: 'Why YM', prompt: 'The hotel could fill every room at the discounted price with no effort. Why not do it?',
+    options: [{ t: 'Capacity would be saturated, but profit would not be maximised: rooms that full-price guests would have bought go cheap', ok: true }, { t: 'Discounted guests cause more no-shows', why: 'Not the point.' }, { t: 'Because overbooking would become impossible', why: 'You can overbook at any price.' }] });
+}
+
+/* ---------- L2 ---------- */
+function buildL2(p, fresh) {
+  const L = level('l2', p);
+  /* deterministic allocation */
+  let price = [230, 180, 160, 120, 40], ppl = [20, 30, 40, 50, 50], C = 110;
+  if (fresh) {
+    price = [rnd(200, 280, 10)]; for (let i = 1; i < 5; i++) price.push(Math.max(20, price[i - 1] - rnd(20, 60, 10)));
+    ppl = price.map(() => rnd(10, 60, 5)); C = rnd(ppl[0] + ppl[1] + 5, ppl[0] + ppl[1] + ppl[2] + ppl[3] - 5, 5);
+  }
+  const al = Y.allocate(price.map((m, i) => ({ m, n: ppl[i] })), C);
+  const cut = al.X.findIndex((x, i) => x < ppl[i]);
+  caseBox(p, `<p>A small theatre has <b>${C} seats</b>. Five customer groups, each willing to pay a fixed price:</p><div class="tbl"><table><thead><tr><th>Group</th>${price.map((_, i) => `<th>C${i + 1}</th>`).join('')}</tr></thead><tbody><tr><td>Price</td>${price.map(x => `<td>€${x}</td>`).join('')}</tr><tr><td>People</td>${ppl.map(x => `<td>${x}</td>`).join('')}</tr></tbody></table></div><p>Assume you know all this for certain (deterministic case).</p>`);
+  OG.numQ(L, p, { topic: 'Deterministic allocation', prompt: `How many tickets X<sub>${cut + 1}</sub> go to group C${cut + 1}?`, answer: al.X[cut], abs: 0, dp: 0, unit: 'tickets',
+    hint: 'Fill seats from the highest price down until capacity runs out.', solution: `<div class="formula">${al.X.map((x, i) => `C${i + 1}: ${x}`).join(' · ')}<br>C${cut + 1} gets what is left: ${C} − ${al.X.slice(0, cut).join(' − ')} = ${al.X[cut]}</div>` });
+  OG.numQ(L, p, { topic: 'Deterministic allocation', prompt: 'Total revenue with that allocation?', answer: al.revenue, abs: 0.5, dp: 0, unit: '€',
+    hint: 'Σ price × tickets per group.', solution: `<div class="formula">${al.X.map((x, i) => x ? `${x}×${price[i]}` : null).filter(Boolean).join(' + ')} = €${f0(al.revenue)}</div><p class="small">In reality the cheap groups book first and the size of the expensive groups is uncertain. That is why we need protection levels.</p>` });
+  /* z lookups */
+  const pA = fresh ? P2(Math.random() * 0.38 + 0.56) : 0.65, LA = Y.lookup(pA);
+  const pB = fresh ? P2(Math.random() * 0.36 + 0.12) : 0.485, LB = Y.lookup(pB);
+  OG.numQ(L, p, { topic: 'Reading the z-table', prompt: `Find z with Φ(z) = <b>${fmt(pA, 2)}</b>.`, answer: LA.z, abs: 0.005, alts: zAlts(LA), dp: 2,
+    hint: 'Search the inside of the table for the value closest to the probability; read the row (first decimal) and column (second).', solution: `<div class="formula">Φ(${fmt(LA.z, 2)}) = ${LA.row.p.toFixed(5)} is the closest entry to ${fmt(pA, 2)} → z = ${zs(LA.z)}</div>` });
+  OG.numQ(L, p, { topic: 'Reading the z-table', prompt: `Now find z with Φ(z) = <b>${fmt(pB, 3)}</b> (below 0.5: the table only has positive z).`, answer: LB.z, abs: 0.005, alts: zAlts(LB), dp: 2,
+    hint: 'By symmetry: look up 1 − p, then put a minus sign in front of the z you find.', solution: `<div class="formula">1 − ${fmt(pB, 3)} = ${fmt(1 - pB, 3)} → Φ(${fmt(-LB.z, 2)}) = ${LB.row.p.toFixed(5)} → z = ${zs(LB.z)}</div>` });
+  zTableBox(p, [LA.z, LB.z]);
+  /* sigma from a percentile */
+  const mu = fresh ? pick([150, 200, 250, 300]) : 200, k = fresh ? mu + pick([100, 120, 150, 180]) : 350, pk = fresh ? pick([0.8, 0.85, 0.9, 0.95]) : 0.9;
+  const s1 = Y.sigmaFromPct(mu, k, pk);
+  OG.numQ(L, p, { topic: 'σ from a percentile', prompt: `Demand for full-price tickets is normal with mean <b>${mu}</b>, and P(X ≤ ${k}) = <b>${pct(pk)}</b>. Standard deviation σ?`, answer: s1.sigma, tol: 0.006, alts: s1.alts, dp: 2,
+    hint: 'Standardise: (k − µ)/σ = z<sub>p</sub>, so σ = (k − µ)/z<sub>p</sub>.', solution: `<div class="formula">Φ(z) = ${fmt(pk, 2)} → z = ${fmt(s1.z, 2)}<br>σ = (${k} − ${mu}) / ${fmt(s1.z, 2)} = ${f2(s1.sigma)}</div>` });
+  /* symmetric interval */
+  const mu2 = fresh ? pick([100, 150, 200]) : 150, half = fresh ? pick([30, 40, 50, 60]) : 40, pin = fresh ? pick([0.6, 0.7, 0.76, 0.8]) : 0.76;
+  const s2 = Y.sigmaFromInterval(mu2, mu2 + half, pin);
+  OG.numQ(L, p, { topic: 'σ from an interval', prompt: `Demand is normal with mean <b>${mu2}</b> and P(${mu2 - half} ≤ X ≤ ${mu2 + half}) = <b>${pct(pin)}</b>. First step: P(X ≤ ${mu2 + half})?`, answer: s2.pHi, tol: 0.002, alsoPct: true, dp: 2,
+    hint: 'The two tails outside the interval are equal: each is (1 − p)/2.', solution: `<div class="formula">P(X ≤ ${mu2 + half}) = (1 − ${fmt(pin, 2)})/2 + ${fmt(pin, 2)} = ${fmt(s2.pHi, 2)}</div>` });
+  OG.numQ(L, p, { topic: 'σ from an interval', prompt: 'And σ?', answer: s2.sigma, tol: 0.006, alts: s2.alts, dp: 2,
+    hint: 'z for that probability, then σ = (upper bound − µ)/z. Interpolating between two table entries is fine too.', solution: `<div class="formula">Φ(z) = ${fmt(s2.pHi, 3)} → z = ${fmt(s2.z, 2)} (interpolated ${fmt(s2.alts[1] ? half / s2.alts[1] : s2.z, 3)})<br>σ = ${half} / ${fmt(s2.z, 2)} = ${f2(s2.sigma)}</div><p class="small">The Marcus solution interpolates: 0.88 → z = 1.175, σ = 34.04. Both are accepted.</p>` });
+  /* probability of at least k */
+  const mu3 = fresh ? pick([250, 300, 350]) : 300, sd3 = fresh ? pick([80, 100, 119.05, 140]) : 119.05, k3 = fresh ? mu3 - rnd(60, 180, 2) : 158;
+  const z3 = (k3 - mu3) / sd3, z3r = P2(z3), P3 = 1 - Y.phiTab(z3r);
+  OG.numQ(L, p, { topic: 'Probability from the table', prompt: `X ~ N(${mu3}, ${f2(sd3)}). Probability that X ≥ <b>${k3}</b>?`, answer: P3, tol: 0.006, alts: [1 - Y.cdf(z3)], alsoPct: true, dp: 3,
+    hint: 'z = (k − µ)/σ is negative here: P(X ≥ k) = 1 − Φ(z) = Φ(−z).', solution: `<div class="formula">z = (${k3} − ${mu3}) / ${f2(sd3)} = ${fmt(z3, 3)} ≈ ${zs(z3r)}<br>P(X ≥ ${k3}) = 1 − Φ(${zs(z3r)}) = Φ(${fmt(-z3r, 2)}) = ${f3(P3)}</div>` });
+}
+
+/* ---------- L3 ---------- */
+function buildL3(p, fresh) {
+  const L = level('l3', p);
+  const d = fresh ? { pr: pick([250, 300, 350]), c: pick([140, 160, 180]), mu: pick([80, 100, 120]), sd: pick([15, 20, 25]) } : { pr: 300, c: 160, sv: 150, mu: 100, sd: 20 };
+  if (fresh) d.sv = d.c - pick([10, 20, 40, 60]);
+  const Co = d.c - d.sv, Cu = d.pr - d.c, pr = Y.protection(d.mu, d.sd, Cu, Co);
+  caseBox(p, `<p><b>Not only services.</b> A shop orders dresses for next season. Demand ~ N(${d.mu}, ${d.sd}). Each dress costs €${d.c} and sells at €${d.pr}; whatever is left at the end of the season is sold off at €${d.sv}.</p>`);
+  OG.numQ(L, p, { topic: 'Cost of overestimating', prompt: 'Cost of overestimating (one dress too many), C<sub>o</sub>?', answer: Co, abs: 0.5, dp: 0, unit: '€',
+    hint: 'A dress you bought but could only sell at the end-of-season price.', solution: `<div class="formula">C<sub>o</sub> = cost − sale-off price = ${d.c} − ${d.sv} = ${Co}</div>` });
+  OG.numQ(L, p, { topic: 'Cost of underestimating', prompt: 'Cost of underestimating (one dress too few), C<sub>u</sub>?', answer: Cu, abs: 0.5, dp: 0, unit: '€',
+    hint: 'The margin you lose on a customer who finds it sold out.', solution: `<div class="formula">C<sub>u</sub> = price − cost = ${d.pr} − ${d.c} = ${Cu}</div>` });
+  plQ(L, p, { topic: 'Protection level', prompt: 'How many dresses should the shop order?', unit: 'dresses', hint: 'P(X ≤ S) ≥ C<sub>u</sub>/(C<sub>u</sub> + C<sub>o</sub>); z from the table; S = µ + zσ.', solution: plSol(d.mu, d.sd, Cu, Co, pr) }, pr);
+  /* hotel game */
+  const h = fresh ? { pf: pick([900, 1000, 1100, 1200]), pd: pick([250, 300, 350]), mu: pick([38, 43, 48]), sd: pick([4, 5, 6, 7]) } : { pf: 1100, pd: 300, mu: 43, sd: 6 };
+  const hCu = h.pf - h.pd, hCo = h.pd, hp = Y.protection(h.mu, h.sd, hCu, hCo);
+  caseBox(p, `<p><b>The class hotel game.</b> 100 rooms. Discounted demand at €${h.pd} is more than enough to fill the hotel; it books first. Full-price demand at €${h.pf} arrives later, ~ N(${h.mu}, ${h.sd}). Variable costs are negligible.</p>`);
+  OG.numQ(L, p, { topic: 'Cost of underestimating', prompt: 'C<sub>u</sub> for one room protected too few?', answer: hCu, abs: 0.5, dp: 0, unit: '€', hint: 'You sold at the discount a room a full-price guest would have paid for.', solution: `<div class="formula">C<sub>u</sub> = P<sub>f</sub> − P<sub>d</sub> = ${h.pf} − ${h.pd} = ${hCu}</div>` });
+  OG.numQ(L, p, { topic: 'Cost of overestimating', prompt: 'C<sub>o</sub> for one room protected too many?', answer: hCo, abs: 0.5, dp: 0, unit: '€', hint: 'The protected room stays empty. What did you give up?', solution: `<div class="formula">C<sub>o</sub> = P<sub>d</sub> = ${hCo}: the discounted booking you refused</div>` });
+  plQ(L, p, { topic: 'Protection level', prompt: 'Protection level for full-price guests?', unit: 'rooms', hint: 'Ratio, then z, then S<sub>1</sub> = µ + zσ.', solution: plSol(h.mu, h.sd, hCu, hCo, hp, 100) + (fresh ? '' : '<p class="small">The lesson reads z = 0.6 and gets 43 + 0.6 × 6 = 47.</p>') }, hp);
+  zTableBox(p, [pr.z, hp.z]);
+  OG.mcq(L, p, { topic: 'Marginal analysis logic', prompt: 'Other things equal, the discounted price goes up. The protection level…',
+    options: [{ t: '…falls: Cu = Pf − Pd shrinks and Co = Pd grows, so the ratio drops', ok: true }, { t: '…rises, because each room is worth more', why: 'Check what happens to Cu and Co separately.' }, { t: '…does not change; only demand matters', why: 'The ratio depends on prices.' }] });
+}
+
+/* ---------- L4 Futura ---------- */
+function buildL4(p, fresh) {
+  const L = level('l4', p);
+  const d = fresh ? { C: 500, pf: pick([900, 1000, 1100]), pd: pick([280, 300, 320, 350]), buf: pick([12, 15, 20]), hq: pick([35, 40, 45]), lq: pick([20, 25, 30]), mu: pick([180, 200, 220]), k: 0, pk: pick([0.85, 0.9, 0.95]), lm: pick([120, 150, 180]), ns: pick([0.1, 0.15]) }
+    : { C: 500, pf: 1000, pd: 320, buf: 15, hq: 40, lq: 25, mu: 200, k: 350, pk: 0.9, lm: 150, ns: 0.1 };
+  if (fresh) d.k = d.mu + pick([120, 150, 180]);
+  const sg = Y.sigmaFromPct(d.mu, d.k, d.pk), sig = P1(sg.sigma);
+  caseBox(p, `<p>A PR company sells the <b>${d.C} seats</b> of a reopened theatre for a gala night. Full price €${d.pf}; discounted price €${d.pd}, sold only up to 20 days before the event (at €${d.pd} every seat would sell). Full-price demand is normal with mean ${d.mu}, and P(demand &lt; ${d.k}) = ${pct(d.pk)}.</p>
+  <p>Full-price guests get a buffet (€${d.buf}/person, paid 30 days before the event), a history flyer (€8, paid by a sponsor) and a high-quality programme (€${d.hq}). Discounted guests get the flyer (paid by the public administration) and a low-quality programme (€${d.lq}). Programmes are printed 7 days before the event.</p>`);
+  OG.numQ(L, p, { topic: 'σ from a percentile', prompt: 'Standard deviation of full-price demand?', answer: sg.sigma, tol: 0.006, alts: sg.alts, dp: 1,
+    hint: 'P(X ≤ k) = p → z<sub>p</sub> from the table → σ = (k − µ)/z.', solution: `<div class="formula">Φ(z) = ${fmt(d.pk, 2)} → z = ${fmt(sg.z, 2)} · σ = (${d.k} − ${d.mu})/${fmt(sg.z, 2)} = ${f1(sg.sigma)}</div>` });
+  OG.mcq(L, p, { topic: 'Finding Cu and Co', prompt: 'Which costs stay out of C<sub>u</sub> and C<sub>o</sub>?',
+    options: [{ t: 'The flyers: neither class\'s flyer is paid by the company', ok: true }, { t: 'The programmes: they are printed after the discount sales close', why: 'They are class-specific costs that the company pays: they count.' }, { t: 'The buffet: it is paid in advance', why: 'Being paid in advance is exactly why it is lost if a protected seat stays empty.' }] });
+  const Co = d.buf + d.hq + (d.pd - d.lq), Cu = (d.pf - d.buf - d.hq) - (d.pd - d.lq);
+  OG.numQ(L, p, { topic: 'Cost of overestimating', prompt: 'C<sub>o</sub>: a seat protected for full price stays empty.', answer: Co, abs: 0.5, dp: 0, unit: '€',
+    hint: 'The buffet and the HQ programme were bought for that seat anyway, and you gave up a discounted ticket net of its own programme.', solution: `<div class="formula">C<sub>o</sub> = ${d.hq} (HQ programme) + ${d.buf} (buffet) + (${d.pd} − ${d.lq}) = ${Co}</div>` });
+  OG.numQ(L, p, { topic: 'Cost of underestimating', prompt: 'C<sub>u</sub>: a full-price customer finds no seat left (it went at the discount).', answer: Cu, abs: 0.5, dp: 0, unit: '€',
+    hint: 'Full ticket net of its services, minus the discounted ticket net of its services.', solution: `<div class="formula">C<sub>u</sub> = (${d.pf} − ${d.buf} − ${d.hq}) − (${d.pd} − ${d.lq}) = ${Cu}</div>` });
+  const pr = Y.protection(d.mu, sig, Cu, Co);
+  plQ(L, p, { topic: 'Protection level', prompt: 'Protection level for full-price tickets?', hint: 'Ratio → z → S<sub>1</sub> = µ + zσ; round to the nearest seat.', solution: plSol(d.mu, sig, Cu, Co, pr, d.C) }, pr);
+  OG.numQ(L, p, { topic: 'Protection level', prompt: 'So how many tickets can be sold at the discounted price?', answer: d.C - pr.S1, abs: 0.5, alts: pr.altInts.map(x => d.C - x), dp: 0, unit: 'tickets', hint: 'A<sub>2</sub> = C − S<sub>1</sub>.', solution: `<div class="formula">${d.C} − ${pr.S1} = ${d.C - pr.S1}</div>` });
+  caseBox(p, `<p><b>Part 2.</b> 15 minutes before the show, any unsold seat goes at a last-minute price of <b>€${d.lm}</b> to people at the door, and they always find buyers. ${pct(d.ns)} of discounted-ticket holders do not show up (no refunds), so their seats can be resold last minute too.</p>`);
+  const Co2 = d.buf + d.hq - d.lm + (d.pd - d.lq + d.ns * d.lm), Cu2 = (d.pf - d.buf - d.hq) - (d.pd - d.lq + d.ns * d.lm);
+  OG.numQ(L, p, { topic: 'Last-minute tickets', prompt: 'New C<sub>o</sub>?', answer: Co2, abs: 0.5, dp: 1, unit: '€',
+    hint: 'The empty protected seat now earns the last-minute price. The discounted seat you gave up would also have earned the LM price in the no-show share of cases.', solution: `<div class="formula">C<sub>o</sub> = ${d.hq} + ${d.buf} − ${d.lm} + (${d.pd} − ${d.lq} + ${fmt(d.ns, 2)} × ${d.lm}) = ${fmt(Co2, 1)}</div>` });
+  OG.numQ(L, p, { topic: 'Last-minute tickets', prompt: 'New C<sub>u</sub>?', answer: Cu2, abs: 0.5, dp: 1, unit: '€',
+    hint: 'The discounted seat you sold instead is now worth a bit more (no-show resale).', solution: `<div class="formula">C<sub>u</sub> = (${d.pf} − ${d.buf} − ${d.hq}) − (${d.pd} − ${d.lq} + ${fmt(d.ns, 2)} × ${d.lm}) = ${fmt(Cu2, 1)}</div><p class="small">No empty seats come from unsold discounted tickets: they always sell out.</p>` });
+  const pr2 = Y.protection(d.mu, sig, Cu2, Co2);
+  plQ(L, p, { topic: 'Last-minute tickets', prompt: 'New protection level?', hint: 'Same steps with the new costs.', solution: plSol(d.mu, sig, Cu2, Co2, pr2, d.C) }, pr2);
+  zTableBox(p, [sg.z, pr.z, pr2.z]);
+  OG.mcq(L, p, { topic: 'Last-minute tickets', prompt: 'Why does the protection level go up?',
+    options: [{ t: 'Overestimating costs less: an empty protected seat is no longer a total loss, so protecting more is less risky', ok: true }, { t: 'Full-price demand increases', why: 'The demand distribution did not change.' }, { t: 'No-shows reduce the number of discounted seats', why: 'The allocation is decided by the ratio, not by no-shows directly.' }] });
+}
+
+/* ---------- L5 conference ---------- */
+function buildL5(p, fresh) {
+  const L = level('l5', p);
+  const d = fresh ? { C: 1000, pf: pick([1100, 1200, 1300]), pd: pick([500, 600, 650]), mu: pick([220, 250, 280]), k: 400, pk: pick([0.8, 0.85]), din: pick([40, 50, 60]), sh: pick([0.6, 0.7, 0.8]), lm: pick([250, 300, 350]), rent: 600000 }
+    : { C: 1000, pf: 1200, pd: 600, mu: 250, k: 400, pk: 0.8, din: 50, sh: 0.7, lm: 300, rent: 600000 };
+  caseBox(p, `<p>A world conference on operations management, room for <b>${d.C}</b>. Room rental €80/participant (paid in advance). Discounted tickets at €${d.pd} (would sell out) from 80 to 30 days before; full price €${d.pf} from 30 days to the day before. Full-price demand ~ normal, mean ${d.mu}, P(demand &lt; ${d.k}) = ${pct(d.pk)}.</p>
+  <p>Everyone gets the proceedings (€50, quantity fixed 20 days before) and a coffee break (€10, paid 90 days before). Full-price participants are invited to a gala dinner (€${d.din}/person, paid after the dinner); on average ${pct(d.sh)} of them go.</p>`);
+  const sg = Y.sigmaFromPct(d.mu, d.k, d.pk);
+  const offAlt = fresh ? [] : [176.57];
+  OG.numQ(L, p, { topic: 'σ from a percentile', prompt: 'σ of full-price demand?', answer: sg.sigma, tol: 0.006, alts: sg.alts.concat(offAlt), dp: 2,
+    hint: 'z for P = ' + fmt(d.pk, 2) + ', then σ = (k − µ)/z.', solution: `<div class="formula">z = ${fmt(sg.z, 2)} · σ = (${d.k} − ${d.mu})/${fmt(sg.z, 2)} = ${f2(sg.sigma)}</div>` + (fresh ? '' : '<p class="small">The official slide writes 176.57, but 150/0.84 = 178.57. The protection level comes out the same; both values are accepted here.</p>') });
+  const Co = d.pd, Cu = d.pf - d.sh * d.din - d.pd;
+  OG.numQ(L, p, { topic: 'Finding Cu and Co', prompt: 'C<sub>o</sub>?', answer: Co, abs: 0.5, dp: 0, unit: '€',
+    hint: 'Rental, proceedings and coffee are paid for every seat whatever the class: they cancel out.', solution: `<div class="formula">C<sub>o</sub> = 80 + 50 + 10 + ${d.pd} − 80 − 50 − 10 = ${Co}<br>Only the lost discounted ticket remains.</div>` });
+  OG.numQ(L, p, { topic: 'Finding Cu and Co', prompt: 'C<sub>u</sub>?', answer: Cu, abs: 0.5, dp: 0, unit: '€',
+    hint: 'The dinner is paid after the event and only for full-price people who attend: it is differential.', solution: `<div class="formula">C<sub>u</sub> = (${d.pf} − ${fmt(d.sh, 1)} × ${d.din}) − ${d.pd} = ${f0(Cu)}</div>` });
+  const sig = P2(sg.sigma), pr = Y.protection(d.mu, sig, Cu, Co);
+  OG.numQ(L, p, { topic: 'Reading the z-table', prompt: 'z for the critical ratio C<sub>u</sub>/(C<sub>u</sub> + C<sub>o</sub>)?', answer: pr.z, abs: 0.005, alts: zAlts(pr.L), dp: 2,
+    hint: pr.ratio < 0.5 ? 'The ratio is below 0.5: look up its complement and make z negative.' : 'Closest table entry.', solution: `<div class="formula">${fmt(Cu, 0)}/(${fmt(Cu, 0)} + ${Co}) = ${f3(pr.ratio)} → z = ${zs(pr.z)}</div>` });
+  plQ(L, p, { topic: 'Protection level', prompt: 'Protection level?', hint: 'S<sub>1</sub> = µ + zσ (z may be negative).', solution: plSol(d.mu, sig, Cu, Co, pr, d.C), extraAlts: fresh ? [] : [243] }, pr);
+  caseBox(p, `<p><b>Last-minute price.</b> Unsold seats can be sold on the conference day at <b>€${d.lm}</b>.</p>`);
+  const Co2 = d.pd - d.lm, pr2 = Y.protection(d.mu, sig, Cu, Co2);
+  OG.numQ(L, p, { topic: 'Last-minute tickets', prompt: 'New C<sub>o</sub>?', answer: Co2, abs: 0.5, dp: 0, unit: '€', hint: 'The empty protected seat now earns the last-minute price.', solution: `<div class="formula">C<sub>o</sub> = ${d.pd} − ${d.lm} = ${Co2}. C<sub>u</sub> is unchanged.</div>` });
+  plQ(L, p, { topic: 'Last-minute tickets', prompt: 'New protection level?', hint: 'Same C<sub>u</sub>, smaller C<sub>o</sub>.', solution: plSol(d.mu, sig, Cu, Co2, pr2, d.C) + (fresh ? '' : '<p class="small">Official answer 319 (with σ = 176.57); with σ = 178.57 you get 320. Both are accepted.</p>'), extraAlts: fresh ? [] : [319, 320] }, pr2);
+  zTableBox(p, [sg.z, pr.z, pr2.z]);
+  const S1 = fresh ? pr.S1 : 243, S2 = fresh ? pr2.S1 : 319, fixedA = 60 * d.C; /* official mode: the solution's own protection levels */
+  const be0 = (fixedA + 80000 - (d.C - S1) * d.pd) / (d.pf - d.sh * d.din);
+  OG.mcq(L, p, { topic: 'Break-even', prompt: `Break-even with the rental at €80,000 in total: revenue = ${d.pf}X + (${d.C} − ${S1}) × ${d.pd}, costs = ${d.C}×50 + ${d.C}×10 + ${fmt(d.sh * d.din, 0)}X + 80,000. Solving gives X = ${f1(be0)}. What does that mean?`,
+    options: [{ t: 'X is negative: the discounted tickets alone cover the costs, break-even is certain', ok: true }, { t: 'The event can never break even', why: 'A negative X means you need fewer than zero full-price tickets.' }, { t: 'The protection level must be set to zero', why: 'Break-even says nothing about the optimal protection level.' }] });
+  const be = (fixedA + d.rent - (d.C - S1) * d.pd) / (d.pf - d.sh * d.din);
+  OG.numQ(L, p, { topic: 'Break-even', prompt: `Now the rental is <b>€${f0(d.rent)}</b>. How many full-price tickets X are needed to break even (protection level ${S1})?`, answer: Math.ceil(be - 1e-9), abs: 0.5, alts: [be], dp: 0, unit: 'tickets',
+    hint: 'Revenue = P<sub>f</sub>X + (C − S<sub>1</sub>)P<sub>d</sub>; costs = proceedings and coffee for every seat + dinner share × X + rental. Set them equal.', solution: `<div class="formula">${d.pf}X + ${f0((d.C - S1) * d.pd)} = ${fmt(d.sh * d.din, 0)}X + ${f0(fixedA + d.rent)}<br>X = ${f2(be)} → ${Math.ceil(be - 1e-9)} full-price tickets</div>` });
+  const be2 = (fixedA + d.rent - (d.C - S2) * d.pd - S2 * d.lm) / (d.pf - d.lm - d.sh * d.din);
+  OG.numQ(L, p, { topic: 'Break-even', prompt: `Same rental, with the last-minute price and protection level ${S2}. Break-even X?`, answer: Math.ceil(be2 - 1e-9), abs: 0.5, alts: [be2], dp: 0, unit: 'tickets',
+    hint: 'Add the empty protected seats sold last minute: (S<sub>1</sub> − X) × LM price.', solution: `<div class="formula">Revenue = ${d.pf}X + (${d.C} − ${S2})×${d.pd} + (${S2} − X)×${d.lm} = ${f0(d.pf - d.lm)}X + ${f0((d.C - S2) * d.pd + S2 * d.lm)}<br>Costs = ${fmt(d.sh * d.din, 0)}X + ${f0(fixedA + d.rent)}<br>X = ${f2(be2)} → ${Math.ceil(be2 - 1e-9)}</div>` });
+}
+
+/* ---------- L6 sport event ---------- */
+function buildL6(p, fresh) {
+  const L = level('l6', p);
+  const gen = () => ({ C: 500, pd: pick([180, 200, 220]), pf: pick([380, 400, 450]), mu: pick([280, 300, 320]), k: 400, pk: pick([0.75, 0.8, 0.85]), ns: 0.1, buf: pick([10, 12, 15]), sh: pick([0.5, 0.6, 0.7]), tgt: pick([40000, 45000, 50000]), rent: 50000, lm: pick([150, 175, 190]) });
+  /* re-roll until the last-minute protection level fits in the arena */
+  const fits = x => { const sg = Y.sigmaFromPct(x.mu, x.k, x.pk), bu = x.sh * (1 - x.ns) * x.buf; return Y.protection(x.mu, P2(sg.sigma), x.pf - bu - x.pd, x.pd + x.ns * x.lm - x.lm).S1 <= x.C - 20; };
+  let d = { C: 500, pd: 200, pf: 400, mu: 300, k: 400, pk: 0.8, ns: 0.1, buf: 12, sh: 0.6, tgt: 45000, rent: 50000, lm: 175 };
+  if (fresh) { for (let i = 0; i < 200; i++) { const x = gen(); if (fits(x)) { d = x; break; } } }
+  caseBox(p, `<p>A sport event with <b>${d.C} tickets</b>. Booking 40+ days ahead: €${d.pd} (would sell out). From 40 days to the day before: €${d.pf}; that demand is normal, mean ${d.mu}, P(demand ≤ ${d.k}) = ${pct(d.pk)}. ${pct(d.ns)} of both ticket types do not show up (no refunds).</p>
+  <p>Costs: flyers €3 each, printed 2.5 months before; stewards €6/ticket plus €3,000 fixed, booked and paid 35 days before; a buffet after the event for full-price customers only, €${d.buf}/person paid afterwards, attended by ${pct(d.sh)} of the full-price customers who show up. Arena rent €${f0(d.rent)}.</p>`);
+  const sg = Y.sigmaFromPct(d.mu, d.k, d.pk), sig = P2(sg.sigma);
+  OG.numQ(L, p, { topic: 'σ from a percentile', prompt: 'σ of full-price demand?', answer: sg.sigma, tol: 0.006, alts: sg.alts, dp: 2, hint: 'σ = (k − µ)/z.', solution: `<div class="formula">z = ${fmt(sg.z, 2)} · σ = (${d.k} − ${d.mu})/${fmt(sg.z, 2)} = ${f2(sg.sigma)}</div>` });
+  const bufE = d.sh * (1 - d.ns) * d.buf, Cu = d.pf - bufE - d.pd, Co = d.pd;
+  OG.numQ(L, p, { topic: 'Finding Cu and Co', prompt: 'C<sub>u</sub>?', answer: Cu, abs: 0.01, tol: 0.001, dp: 2, unit: '€',
+    hint: 'Only the buffet is differential. Who eats it: the full-price customers who show up and go to the buffet.', solution: `<div class="formula">C<sub>u</sub> = (${d.pf} − ${fmt(d.sh, 1)} × ${fmt(1 - d.ns, 1)} × ${d.buf}) − ${d.pd} = ${f2(Cu)}<br>C<sub>o</sub> = ${d.pd} (flyers and stewards are paid for every ticket: not differential)</div>` });
+  const pr = Y.protection(d.mu, sig, Cu, Co);
+  plQ(L, p, { topic: 'Protection level', prompt: `Protection level (C<sub>o</sub> = ${Co})?`, hint: 'Ratio below 0.5? Then z is negative.', solution: plSol(d.mu, sig, Cu, Co, pr, d.C) }, pr);
+  const S1 = pr.S1, fixedC = d.C * 3 + d.C * 6 + 3000 + d.rent;
+  const X = (d.tgt + fixedC - (d.C - S1) * d.pd) / (d.pf - bufE), Xr = Math.ceil(X - 1e-9);
+  OG.numQ(L, p, { topic: 'Profit target', prompt: `The manager promised a net profit of at least <b>€${f0(d.tgt)}</b>. Minimum number of full-price tickets?`, answer: Xr, abs: 0.5, alts: [X], dp: 0, unit: 'tickets',
+    hint: 'Revenue − costs = target. Revenue = P<sub>f</sub>X + (C − S<sub>1</sub>)P<sub>d</sub>. Costs = flyers and stewards for every ticket + €3,000 + rent + buffet per full-price ticket.', solution: `<div class="formula">Revenue = ${d.pf}X + ${f0((d.C - S1) * d.pd)}<br>Costs = ${f2(bufE)}X + ${f0(fixedC)}<br>${d.pf}X + ${f0((d.C - S1) * d.pd)} − ${f2(bufE)}X − ${f0(fixedC)} = ${f0(d.tgt)} → X = ${f1(X)} → ${Xr}</div>` });
+  const zP = (Xr - d.mu) / sig, PP = 1 - Y.phiTab(P2(zP));
+  OG.numQ(L, p, { topic: 'Probability from the table', prompt: `Probability that full-price demand reaches ${Xr}?`, answer: PP, tol: 0.006, alts: [1 - Y.cdf(zP)], alsoPct: true, dp: 3,
+    hint: 'P(X ≥ x) = 1 − Φ((x − µ)/σ).', solution: `<div class="formula">z = (${Xr} − ${d.mu})/${f2(sig)} = ${fmt(zP, 3)} · P = 1 − Φ(${zs(P2(zP))}) = ${f3(PP)}</div>` });
+  OG.mcq(L, p, { topic: 'Profit target', prompt: 'Does the manager reach the target with 95% probability?', keepOrder: true,
+    options: [{ t: PP >= 0.95 ? `Yes: ${pct(PP, 1)} ≥ 95%` : `No: only ${pct(PP, 1)}`, ok: true }, { t: PP >= 0.95 ? `No: only ${pct(PP, 1)}` : `Yes: ${pct(PP, 1)} ≥ 95%`, why: 'Compare the probability you just found with 95%.' }] });
+  caseBox(p, `<p><b>Last-minute price.</b> On the event day, every empty seat (unsold protected seats and no-shows) sells at <b>€${d.lm}</b>.</p>`);
+  const Co2 = (d.pd + d.ns * d.lm) - d.lm, Cu2 = (d.pf - bufE + d.ns * d.lm) - (d.pd + d.ns * d.lm);
+  OG.numQ(L, p, { topic: 'Last-minute tickets', prompt: 'New C<sub>o</sub>?', answer: Co2, abs: 0.05, dp: 1, unit: '€',
+    hint: 'You gave up a discounted ticket, which would also resell its no-shows; the empty protected seat sells last minute.', solution: `<div class="formula">C<sub>o</sub> = (${d.pd} + ${fmt(d.ns, 1)} × ${d.lm}) − ${d.lm} = ${f1(Co2)}<br>C<sub>u</sub> = (${d.pf} − ${f2(bufE)} + ${fmt(d.ns, 1)}×${d.lm}) − (${d.pd} + ${fmt(d.ns, 1)}×${d.lm}) = ${f2(Cu2)}: unchanged, the no-show resale is on both sides</div>` });
+  const pr2 = Y.protection(d.mu, sig, Cu2, Co2);
+  plQ(L, p, { topic: 'Last-minute tickets', prompt: 'New protection level?', hint: 'Same C<sub>u</sub>, much smaller C<sub>o</sub>.', solution: plSol(d.mu, sig, Cu2, Co2, pr2, d.C) }, pr2);
+  const S2 = Math.min(pr2.S1, d.C);
+  const a = d.pf - bufE + d.ns * d.lm - d.lm, b = (d.C - S2) * d.pd + d.ns * (d.C - S2) * d.lm + S2 * d.lm;
+  const X2 = (d.tgt + fixedC - b) / a, X2r = Math.max(0, Math.ceil(X2 - 1e-9));
+  const zP2 = (X2r - d.mu) / sig, PP2 = 1 - Y.phiTab(Math.max(-2.99, P2(zP2)));
+  OG.numQ(L, p, { topic: 'Profit target', prompt: `With protection level ${S2} and last-minute sales, minimum full-price tickets for the target?`, answer: X2r, abs: 0.5, alts: [X2], dp: 0, unit: 'tickets',
+    hint: 'Revenue now adds last-minute sales: no-show share × (X + discounted seats) × LM, plus (S<sub>1</sub> − X) × LM.', solution: `<div class="formula">Revenue = ${d.pf}X + (${d.C}−${S2})×${d.pd} + ${fmt(d.ns, 1)}×[X + ${d.C - S2}]×${d.lm} + (${S2} − X)×${d.lm} = ${f2(a + bufE)}X + ${f0(b)}<br>${f2(a + bufE)}X + ${f0(b)} − (${f2(bufE)}X + ${f0(fixedC)}) = ${f0(d.tgt)} → X = ${f1(X2)} → ${X2r}<br>P(demand ≥ ${X2r}) = 1 − Φ(${zs(P2(zP2))}) = ${f3(PP2)}${PP2 >= 0.95 ? ': above 95% now' : ''}</div>` });
+  zTableBox(p, [sg.z, pr.z, P2(zP), pr2.z]);
+}
+
+/* ---------- L7 Marcus ---------- */
+function buildL7(p, fresh) {
+  const L = level('l7', p);
+  const d = fresh ? { C: 250, pd: pick([145000, 150000, 155000]), pf: 0, ch: 0, sh: pick([0.6, 0.7, 0.8]), mu: 150, v: pick([12, 15, 20, 25]), half: pick([30, 40, 50]), pin: pick([0.7, 0.76, 0.8]) }
+    : { C: 250, pd: 150000, pf: 170000, ch: 30000, sh: 0.7, mu: 150, v: 15, half: 40, pin: 0.76 };
+  if (fresh) { const gap = pick([15000, 20000, 25000]); d.pf = d.pd + gap; d.ch = gap + pick([5000, 10000, 15000]); }
+  caseBox(p, `<p>A British carmaker builds a limited edition of <b>${d.C} super-cars</b> (production cost €70,000 each, whatever the price). Bookings before the London Motor Show: <b>€${f0(d.pd)}</b>, including a race-circuit pass (costs the maker €700, sold separately at €900) and a ticket to a Le Mans Series race (costs €60, sold separately at €100). After the show: <b>€${f0(d.pf)}</b>, services not included; ${pct(d.sh)} of these buyers purchase both services separately.</p>
+  <p>Full-price demand after the show is normal with mean ${d.mu} and <b>variance ${d.v}</b>. Cars still unsold 3 months after the show go through another channel at an extra €${f0(d.ch)} per car (same price and services). Other costs: show participation, stand, staff, banners, championship registration, merchandising, and a briar-root key box (€100) prepared for all ${d.C} cars.</p>`);
+  OG.sorter(L, p, { topic: 'Finding Cu and Co', prompt: 'Which items enter C<sub>u</sub> and C<sub>o</sub>?', buckets: [{ id: 'y', name: 'Differential: keep' }, { id: 'n', name: 'Not differential: drop' }],
+    items: [{ t: 'Circuit pass €700 included in the discounted package', b: 'y' }, { t: 'Le Mans ticket €60 in the discounted package', b: 'y' }, { t: `Extra €${f0(d.ch)} for the other channel`, b: 'y' }, { t: `Service margin €240 bought by ${pct(d.sh)} of full-price buyers`, b: 'y' },
+      { t: 'Production cost €70,000', b: 'n', why: 'same for every car' }, { t: 'Briar-root key box', b: 'n', why: 'made for all cars' }, { t: 'Stand, staff, show participation', b: 'n', why: 'fixed costs' }] });
+  const m = d.sh * ((100 - 60) + (900 - 700));
+  const Co = d.pd - 60 - 700 + d.ch - d.pf - m, Cu = d.pf + m + 60 + 700 - d.pd;
+  OG.numQ(L, p, { topic: 'Cost of overestimating', prompt: 'C<sub>o</sub> per car (a car kept for after the show does not sell there)?', answer: Co, abs: 0.5, dp: 0, unit: '€',
+    hint: 'It ends up sold at full price plus services through the other channel (extra cost), instead of at the discounted package price.', solution: `<div class="formula">C<sub>o</sub> = ${f0(d.pd)} − 60 − 700 + ${f0(d.ch)} − ${f0(d.pf)} − ${fmt(d.sh, 1)}×[(100−60)+(900−700)] = ${f0(Co)}</div>` });
+  OG.numQ(L, p, { topic: 'Cost of underestimating', prompt: 'C<sub>u</sub> per car?', answer: Cu, abs: 0.5, dp: 0, unit: '€',
+    hint: 'A full-price buyer you could not serve: full price plus expected service margin, minus the discounted package net of the two services you pay for.', solution: `<div class="formula">C<sub>u</sub> = ${f0(d.pf)} + ${fmt(d.sh, 1)}×240 + 60 + 700 − ${f0(d.pd)} = ${f0(Cu)}</div>` });
+  const sig = Math.sqrt(d.v), pr = Y.protection(d.mu, sig, Cu, Co);
+  OG.numQ(L, p, { topic: 'Normal toolkit', prompt: 'Standard deviation of full-price demand?', answer: sig, tol: 0.01, dp: 2,
+    hint: 'Read the text again: is it the variance or the standard deviation?', solution: `<div class="formula">σ = √${d.v} = ${f2(sig)}</div>` });
+  plQ(L, p, { topic: 'Protection level', prompt: 'Cars to keep for after the show?', unit: 'cars', hint: 'Ratio → z → S<sub>1</sub> = µ + zσ with σ = √variance.', solution: plSol(d.mu, sig, Cu, Co, pr, d.C, '√' + d.v) }, pr);
+  OG.mcq(L, p, { topic: 'Protection level', prompt: 'Is it right to protect cars for after the show at all?',
+    options: [{ t: `Yes: Cu (€${f0(Cu)}) is much larger than Co (€${f0(Co)}), and a sizeable after-show demand is expected`, ok: true }, { t: 'No: the discounted package already includes services', why: 'The services are part of Cu and Co, not a reason to skip protection.' }, { t: 'No: the extra channel makes unsold cars worthless', why: 'They still sell, at an extra cost (that is Co).' }] });
+  caseBox(p, `<p><b>Part b.</b> Now full-price demand has mean ${d.mu} and P(${d.mu - d.half} ≤ X ≤ ${d.mu + d.half}) = <b>${pct(d.pin)}</b>.</p>`);
+  const sg = Y.sigmaFromInterval(d.mu, d.mu + d.half, d.pin);
+  OG.numQ(L, p, { topic: 'σ from an interval', prompt: 'New σ?', answer: sg.sigma, tol: 0.006, alts: sg.alts, dp: 2,
+    hint: 'P(X ≤ upper) = (1 − p)/2 + p, then σ = (upper − µ)/z.', solution: `<div class="formula">P(X ≤ ${d.mu + d.half}) = (1 − ${fmt(d.pin, 2)})/2 + ${fmt(d.pin, 2)} = ${fmt(sg.pHi, 2)} → z = ${fmt(sg.z, 2)} (interpolated ${fmt(d.half / sg.alts[1], 3)})<br>σ = ${d.half}/${fmt(sg.z, 2)} = ${f2(sg.sigma)}</div>` });
+  const pr2 = Y.protection(d.mu, sg.sigma, Cu, Co), pr2i = Y.protection(d.mu, sg.alts[1], Cu, Co);
+  plQ(L, p, { topic: 'Protection level', prompt: 'New protection level?', unit: 'cars', hint: 'Same ratio and z as before, new σ.', solution: plSol(d.mu, sg.sigma, Cu, Co, pr2, d.C) + '<p class="small">Same ratio, much wider demand: protecting more covers the bigger upside.</p>', extraAlts: pr2i.altInts }, pr2);
+  zTableBox(p, [pr.z, sg.z]);
+}
+
+/* ---------- L8 overbooking ---------- */
+function buildL8(p, fresh) {
+  const L = level('l8', p);
+  const d = fresh ? { C: pick([100, 120, 150]), price: pick([135, 140, 145]), bf: pick([12, 15]), np: 3, wash: 5, pShow: pick([0.88, 0.9, 0.92]), sh1: pick([0.5, 0.6, 0.7]), tx1: 15, din: pick([70, 80]), fee: 25, tx2: 20, oth: pick([110, 120, 130]), img: pick([200, 250, 300]) }
+    : { C: 120, price: 145, bf: 15, np: 3, wash: 5, pShow: 0.9, sh1: 0.6, tx1: 15, din: 70, fee: 25, tx2: 20, oth: 120, img: 250 };
+  caseBox(p, `<p>A luxury hotel with <b>${d.C} rooms</b>, single rate <b>€${d.price}</b>/night paid in full at booking and never refunded. No-show rate ${pct(1 - d.pShow)}. Costs: staff €1,500/day, breakfast €${d.bf} (included), newspaper €${d.np} (included), sheets and towels €${d.wash} per room actually used.</p>
+  <p>A guest who finds the hotel full is walked: in ${pct(d.sh1)} of cases to a sister hotel (taxi €${d.tx1}, dinner €${d.din}, €${d.fee} to the sister hotel), otherwise to another hotel (taxi €${d.tx2}, dinner €${d.din}, room €${d.oth} paid by us). The €${d.price} is not refunded either way.</p>`);
+  const Cu = d.price - d.bf - d.np - d.wash;
+  const walkOf = () => d.sh1 * (d.tx1 + d.din + d.fee) + (1 - d.sh1) * (d.tx2 + d.din + d.oth);
+  while (walkOf() - d.price < 3) d.oth += 10;
+  const walk = d.sh1 * (d.tx1 + d.din + d.fee) + (1 - d.sh1) * (d.tx2 + d.din + d.oth), Co = walk - d.price;
+  OG.numQ(L, p, { topic: 'Overbooking', prompt: 'C<sub>u</sub>: cost of underestimating the no-shows (a room stays empty)?', answer: Cu, abs: 0.5, dp: 0, unit: '€',
+    hint: 'The net margin of a used room. Staff is a fixed cost.', solution: `<div class="formula">C<sub>u</sub> = ${d.price} − ${d.bf} − ${d.np} − ${d.wash} = ${Cu}</div>` });
+  OG.numQ(L, p, { topic: 'Overbooking', prompt: 'C<sub>o</sub>: cost of overestimating the no-shows (a guest is walked)?', answer: Co, abs: 0.5, dp: 0, unit: '€',
+    hint: 'Expected walking cost over the two cases, minus the room price the guest already paid.', solution: `<div class="formula">C<sub>o</sub> = ${fmt(d.sh1, 1)}×(${d.tx1}+${d.din}+${d.fee}) + ${fmt(1 - d.sh1, 1)}×(${d.tx2}+${d.din}+${d.oth}) − ${d.price} = ${f0(walk)} − ${d.price} = ${f0(Co)}</div>` });
+  const ob = Y.overbookBinom(d.C, d.pShow, Cu, Co);
+  OG.numQ(L, p, { topic: 'Overbooking', prompt: 'Critical probability C<sub>o</sub>/(C<sub>u</sub> + C<sub>o</sub>)?', answer: ob.ratio, tol: 0.02, abs: 0.005, alsoPct: true, dp: 3,
+    hint: 'Note the numerator: for overbooking it is C<sub>o</sub>.', solution: `<div class="formula">P(shows ≤ C) ≥ C<sub>o</sub>/(C<sub>u</sub>+C<sub>o</sub>) = ${f0(Co)}/(${Cu} + ${f0(Co)}) = ${f3(ob.ratio)}</div>` });
+  const tbl = (o) => { const rows = o.rows.filter(r => r.P2 < 1 || r.n >= o.n - 12).slice(0, 26); return `<div class="tbl"><table><thead><tr><th>bookings n</th>${rows.map(r => `<th>${r.n}</th>`).join('')}</tr></thead><tbody><tr><td>P(shows ≤ ${d.C})</td>${rows.map(r => `<td>${fmt(r.P2, 2)}</td>`).join('')}</tr></tbody></table></div>`; };
+  p.append(el('details', { class: 'zt', open: true }, el('summary', null, `Attachment: shows ~ Binomial(n, ${fmt(d.pShow, 2)}), probability that at most ${d.C} guests show up`), el('div', { html: tbl(ob) })));
+  OG.numQ(L, p, { topic: 'Overbooking', prompt: 'How many reservations should the hotel accept?', answer: ob.n, abs: 0, alts: [ob.nExact], dp: 0, unit: 'bookings',
+    hint: 'The largest n whose P(shows ≤ C) is still at least the critical probability.', solution: `<div class="formula">P(shows ≤ ${d.C}) at n = ${ob.n}: ${fmt(ob.rows.find(r => r.n === ob.n).P2, 2)} ≥ ${fmt(ob.ratio, 2)}; at n = ${ob.n + 1} it drops below → accept <b>${ob.n}</b> (${ob.n - d.C} overbooked)</div>` });
+  const Co2 = Co + d.img, ob2 = Y.overbookBinom(d.C, d.pShow, Cu, Co2);
+  OG.numQ(L, p, { topic: 'Overbooking', prompt: `Add a loss-of-image cost of <b>€${d.img}</b> per walked guest. How many reservations now?`, answer: ob2.n, abs: 0, alts: [ob2.nExact], dp: 0, unit: 'bookings',
+    hint: 'C<sub>o</sub> grows by the image cost; recompute the critical probability and read the same table.', solution: `<div class="formula">C<sub>o</sub> = ${f0(Co)} + ${d.img} = ${f0(Co2)} · ${f0(Co2)}/(${Cu} + ${f0(Co2)}) = ${f3(ob2.ratio)}<br>Largest n with P ≥ ${fmt(ob2.ratio, 2)}: <b>${ob2.n}</b></div>` });
+  OG.mcq(L, p, { topic: 'Overbooking', prompt: 'Why does the €1,500 staff cost not appear anywhere?',
+    options: [{ t: 'It is a fixed daily cost: it does not change with one more or one fewer guest', ok: true }, { t: 'It is paid after the stay', why: 'Timing is not the issue: it simply does not vary with the decision.' }, { t: 'It was forgotten in the official solution', why: 'It is left out on purpose.' }] });
+  OG.mcq(L, p, { topic: 'Overbooking', prompt: 'Next year the no-show rate rises. Other things equal, the hotel should accept…',
+    options: [{ t: 'more reservations: the same P(shows ≤ C) is reached at a higher n', ok: true }, { t: 'fewer reservations', why: 'More no-shows means more room to overbook.' }, { t: 'the same number: only costs matter', why: 'The critical probability is the same, but the distribution of shows moves.' }] });
+}
+
+/* ---------- L9 EMSR ---------- */
+function buildL9(p, fresh) {
+  const L = level('l9', p);
+  const d = fresh ? { C: 500, p1: pick([900, 1000, 1100]), p2: pick([650, 700, 750]), p3: pick([450, 500, 550]), m1: pick([80, 100, 120]), v1: pick([50, 70, 90]), m2: pick([200, 250, 300]), v2: pick([40, 50, 80]), m3: 400, v3: 100 }
+    : { C: 500, p1: 1000, p2: 700, p3: 500, m1: 100, v1: 70, m2: 250, v2: 50, m3: 400, v3: 100 };
+  caseBox(p, `<p>A new Milan–New York route, <b>${d.C} identical seats</b>, three fares sold one after another:</p>
+  <div class="tbl"><table><thead><tr><th>Fare</th><th>Price</th><th>On sale</th><th>Demand mean</th><th>Demand variance</th></tr></thead><tbody>
+  <tr><td>Easy</td><td>€${d.p3}</td><td>until 90 days before</td><td>${d.m3}</td><td>${d.v3}</td></tr>
+  <tr><td>Premium</td><td>€${d.p2}</td><td>89 to 20 days before</td><td>${d.m2}</td><td>${d.v2}</td></tr>
+  <tr><td>Executive</td><td>€${d.p1}</td><td>19 days before to the flight</td><td>${d.m1}</td><td>${d.v1}</td></tr></tbody></table></div>
+  <p>Blankets and pillows are under a flat contract already paid for the year; meals on board are sold by the caterer, who keeps the revenue.</p>`);
+  OG.mcq(L, p, { topic: 'EMSR', prompt: 'Why do blankets and meals not enter the protection levels?',
+    options: [{ t: 'Blankets are a sunk flat cost and meal revenue goes to the caterer: neither changes with the fare a seat is sold at', ok: true }, { t: 'Because EMSR ignores all costs by construction', why: 'Differential costs would enter through the margins f<sub>i</sub>.' }, { t: 'Because they are the same for Easy and Executive, but differ for Premium', why: 'They are the same for everyone.' }] });
+  const e = Y.emsr([{ price: d.p1, mean: d.m1, var: d.v1 }, { price: d.p2, mean: d.m2, var: d.v2 }, { price: d.p3, mean: d.m3, var: d.v3 }]);
+  const [t1, t2] = e;
+  OG.numQ(L, p, { topic: 'EMSR', prompt: 'Step 1: P(D<sub>1</sub> ≤ θ<sub>1</sub>) for the Executive protection level?', answer: t1.P, tol: 0.01, alsoPct: true, dp: 3,
+    hint: 'P(D<sub>i</sub> ≤ θ<sub>i</sub>) = 1 − f<sub>i+1</sub>/f<sub>i</sub>.', solution: `<div class="formula">1 − ${d.p2}/${d.p1} = ${f3(t1.P)}</div>` });
+  OG.numQ(L, p, { topic: 'EMSR', prompt: 'θ<sub>1</sub>: seats protected for Executive?', answer: t1.theta, abs: 0.5, alts: t1.alts.map(Math.round), dp: 0, unit: 'seats',
+    hint: 'z from the table (below 0.5 → negative), σ = √variance.', solution: `<div class="formula">${t1.P < 0.5 ? `1 − ${f3(t1.P)} = ${f3(1 - t1.P)} → z = ${zs(t1.z)}` : `z = ${zs(t1.z)}`}<br>θ<sub>1</sub> = ${d.m1} ${sgn(t1.z)} × √${d.v1} = ${d.m1} ${sgn(t1.z)} × ${f2(t1.sd)} = ${f2(t1.raw)} → <b>${t1.theta}</b></div>` + (fresh ? '' : '<p class="small">The official slide writes 0.53 in the last step but 0.52 in the table read; either way 96.</p>') });
+  OG.numQ(L, p, { topic: 'EMSR', prompt: 'f<sub>2</sub>: the average revenue of Executive + Premium?', answer: t2.f, tol: 0.002, dp: 2, unit: '€',
+    hint: 'Weight each price by its mean demand.', solution: `<div class="formula">f<sub>2</sub> = (${d.p1}×${d.m1} + ${d.p2}×${d.m2})/(${d.m1} + ${d.m2}) = ${f2(t2.f)}</div>` });
+  OG.numQ(L, p, { topic: 'EMSR', prompt: 'θ<sub>2</sub>: seats protected for Executive + Premium together?', answer: t2.theta, abs: 0.5, alts: t2.alts.map(Math.round), dp: 0, unit: 'seats',
+    hint: 'µ(2) = µ<sub>1</sub> + µ<sub>2</sub>; σ(2) = √(variance<sub>1</sub> + variance<sub>2</sub>); P = 1 − f<sub>3</sub>/f<sub>2</sub>.', solution: `<div class="formula">P = 1 − ${d.p3}/${f2(t2.f)} = ${f3(t2.P)} → z = ${zs(t2.z)}<br>θ<sub>2</sub> = ${t2.mean} ${sgn(t2.z)} × √${t2.var} = ${t2.mean} ${sgn(t2.z)} × ${f2(t2.sd)} = ${f2(t2.raw)} → <b>${t2.theta}</b></div>` });
+  OG.numQ(L, p, { topic: 'EMSR', prompt: 'How many seats are left for the Easy fare?', answer: d.C - t2.theta, abs: 0.5, alts: t2.alts.map(x => d.C - Math.round(x)), dp: 0, unit: 'seats',
+    hint: 'The cheapest class gets what the nested protection leaves.', solution: `<div class="formula">Easy: ${d.C} − ${t2.theta} = ${d.C - t2.theta} · Premium: ${t2.theta} − ${t1.theta} = ${t2.theta - t1.theta} (nested) · Executive: ${t1.theta}</div>` });
+  zTableBox(p, [t1.z, t2.z]);
+  OG.mcq(L, p, { topic: 'EMSR', prompt: 'Management cuts the Easy price (demand unchanged). What happens?',
+    options: [{ t: 'θ1 stays, θ2 rises: the Easy price only enters the last step, and a cheaper Easy seat makes protecting Executive + Premium seats more attractive', ok: true }, { t: 'Both protection levels rise', why: 'θ<sub>1</sub> depends only on P<sub>2</sub>/P<sub>1</sub>.' }, { t: 'θ2 falls', why: 'Lower f<sub>3</sub> → higher 1 − f<sub>3</sub>/f<sub>2</sub> → higher θ<sub>2</sub>.' }] });
+  const o = fresh ? { m: d.m1, half: pick([50, 60, 70]), pin: pick([0.6, 0.7, 0.8]) } : { m: 100, half: 60, pin: 0.7 };
+  caseBox(p, `<p><b>Optional question.</b> A colleague proposes a new sequence: Premium €${d.p2} first (sells out at ≤ €${d.p2}), then Executive €${d.p1}, and Easy €${d.p3} only on the last day, to fill Executive seats left empty. Executive demand: mean ${o.m}, P(${o.m - o.half} ≤ X ≤ ${o.m + o.half}) = ${pct(o.pin)}.</p>`);
+  const sg = Y.sigmaFromInterval(o.m, o.m + o.half, o.pin);
+  OG.numQ(L, p, { topic: 'σ from an interval', prompt: 'σ of Executive demand?', answer: sg.sigma, tol: 0.006, alts: sg.alts, dp: 2, hint: 'P(X ≤ upper) = (1 − p)/2 + p.', solution: `<div class="formula">P(X ≤ ${o.m + o.half}) = ${fmt(sg.pHi, 2)} → z = ${fmt(sg.z, 2)} · σ = ${o.half}/${fmt(sg.z, 2)} = ${f2(sg.sigma)}</div>` });
+  const Cu = d.p1 - d.p2, Co = d.p2 - d.p3, pr = Y.protection(o.m, P2(sg.sigma), Cu, Co);
+  plQ(L, p, { topic: 'Last-minute tickets', prompt: 'Executive protection level now?', hint: `C<sub>u</sub> = Executive − Premium; C<sub>o</sub> = Premium − Easy (an empty Executive seat sells last minute at Easy).`, solution: `<div class="formula">C<sub>u</sub> = ${d.p1} − ${d.p2} = ${Cu} · C<sub>o</sub> = ${d.p2} − ${d.p3} = ${Co}</div>` + plSol(o.m, P2(sg.sigma), Cu, Co, pr) }, pr);
+}
+
+/* ---------- L10 past exams (unofficial) ---------- */
+function buildL10(p, fresh) {
+  const L = level('l10', p);
+  p.append(el('p', { class: 'small muted' }, 'Two past exam texts with no official solution. The answers are my own working with the course method; the assumptions are spelled out in each solution. Tolerances are a bit wider.'));
+  const a = fresh ? { C: 500, pd: pick([280, 300, 320]), pf: pick([750, 800, 850]), mu: 200, sd: pick([55, 62, 70]), dr: 12, dsh: 0.5, din: 40, bd: 5, bf: 10, ven: 15000, don: 80, dsh2: pick([0.6, 0.7]), tgt: 100000, lm: pick([80, 100, 120]), ns: 0.1 }
+    : { C: 500, pd: 300, pf: 800, mu: 200, sd: 62, dr: 12, dsh: 0.5, din: 40, bd: 5, bf: 10, ven: 15000, don: 80, dsh2: 0.7, tgt: 100000, lm: 100, ns: 0.1 };
+  caseBox(p, `<p><b>Exam 1: charity screening.</b> ${a.C} guests. Discounted €${a.pd} (90 to 30 days before; would sell out), full €${a.pf} (29 days to the day before), full-price demand ~ N(${a.mu}, ${a.sd}). Welcome drink €${a.dr}, paid a week after, taken by ${pct(a.dsh)} of all guests. Dinner for everyone €${a.din}/person paid two weeks before. A gold plaque for full-price guests, donated by a jeweller. Souvenir bags bought before the event: €${a.bd} (discounted), €${a.bf} (full). Venue and security €${f0(a.ven)}. ${pct(a.dsh2)} of full-price guests donate €${a.don}; discounted guests do not.</p>`);
+  const drink = a.dsh * a.dr, donE = a.dsh2 * a.don;
+  const Co = a.bf + (a.pd - a.bd - drink), Cu = (a.pf + donE - a.bf - drink) - (a.pd - a.bd - drink);
+  const why = `Dinner is paid in advance for every seat (not differential); the plaque is free; the drink is paid afterwards per guest, so an empty seat saves it; the donation is expected revenue of a full-price guest.`;
+  OG.numQ(L, p, { unofficial: true, topic: 'Finding Cu and Co', prompt: 'C<sub>o</sub>?', answer: Co, abs: 1, dp: 0, unit: '€',
+    hint: 'Empty protected seat: the full-price bag is already bought; you lost a discounted guest net of their bag and drink.', solution: `<div class="formula">C<sub>o</sub> = ${a.bf} + (${a.pd} − ${a.bd} − ${fmt(a.dsh, 1)}×${a.dr}) = ${f0(Co)}</div><p class="small">${why}</p>` });
+  OG.numQ(L, p, { unofficial: true, topic: 'Finding Cu and Co', prompt: 'C<sub>u</sub>?', answer: Cu, abs: 1, dp: 0, unit: '€',
+    hint: 'Full guest: price + expected donation − bag − drink. Minus the discounted guest\'s net.', solution: `<div class="formula">C<sub>u</sub> = (${a.pf} + ${fmt(a.dsh2, 1)}×${a.don} − ${a.bf} − ${f0(drink)}) − (${a.pd} − ${a.bd} − ${f0(drink)}) = ${f0(Cu)}</div>` });
+  const pr = Y.protection(a.mu, a.sd, Cu, Co);
+  plQ(L, p, { unofficial: true, topic: 'Protection level', prompt: 'Protection level for full-price tickets?', hint: 'Closest table value, no interpolation (the exam says so).', solution: plSol(a.mu, a.sd, Cu, Co, pr, a.C) }, pr);
+  const S1 = pr.S1, slope = a.pf + donE - drink, cst = (a.C - S1) * (a.pd - drink - a.bd) - a.bf * S1 - a.din * a.C - a.ven;
+  const X = (a.tgt - cst) / slope, Xr = Math.floor(X) + 1, zz = P2((Xr - a.mu) / a.sd), PP = 1 - Y.phiTab(zz);
+  OG.numQ(L, p, { unofficial: true, topic: 'Profit target', prompt: `Probability that profit exceeds €${f0(a.tgt)} (protection level ${S1})?`, answer: PP, tol: 0.01, alts: [1 - Y.cdf((X - a.mu) / a.sd)], alsoPct: true, dp: 3,
+    hint: 'Profit as a function of full-price demand X: revenue from both classes and donations, minus drinks for those who come, bags, dinner for every seat, venue.', solution: `<div class="formula">Profit = (${a.pf} + ${f0(donE)} − ${f0(drink)})X + (${a.C} − ${S1})×(${a.pd} − ${f0(drink)} − ${a.bd}) − ${a.bf}×${S1} − ${a.din}×${a.C} − ${f0(a.ven)} = ${f0(slope)}X ${cst < 0 ? '− ' + f0(-cst) : '+ ' + f0(cst)}<br>&gt; ${f0(a.tgt)} → X &gt; ${f2(X)}, so X ≥ ${Xr}<br>P(X ≥ ${Xr}) = 1 − Φ(${zs(zz)}) = ${f3(PP)}</div>` });
+  const lmN = a.lm - drink, disc = a.pd - a.bd - (1 - a.ns) * drink + a.ns * lmN, emptyF = -a.bf + lmN, full = a.pf + donE - a.bf - drink;
+  const Co2 = disc - emptyF, Cu2 = full - disc, pr2 = Y.protection(a.mu, a.sd, Cu2, Co2);
+  plQ(L, p, { unofficial: true, topic: 'Last-minute tickets', prompt: `A last-minute ticket at €${a.lm} on the day fills empty seats (unsold full seats and the ${pct(a.ns)} discounted no-shows). Last-minute buyers get the discounted services and behave like discounted guests. New protection level?`, abs: 2,
+    hint: 'An empty protected seat now earns the LM price net of the drink; a discounted seat gains the no-show resale and saves the drink of its no-shows.', solution: `<div class="formula">LM net = ${a.lm} − ${f0(drink)} = ${f0(lmN)}<br>discounted seat = ${a.pd} − ${a.bd} − ${fmt(1 - a.ns, 1)}×${f0(drink)} + ${fmt(a.ns, 1)}×${f0(lmN)} = ${f1(disc)}<br>empty protected seat = −${a.bf} + ${f0(lmN)} = ${f0(emptyF)}<br>C<sub>o</sub> = ${f1(disc)} − ${f0(emptyF)} = ${f1(Co2)} · C<sub>u</sub> = ${f0(full)} − ${f1(disc)} = ${f1(Cu2)}</div>` + plSol(a.mu, a.sd, Cu2, Co2, pr2, a.C) + '<p class="small">Assumption: the bag already bought for that seat goes to the last-minute buyer, so no new bag is bought. The protection level rises, as in every last-minute case.</p>' }, pr2);
+  /* Vera (fixed numbers) */
+  const v = { C: 1000, rent: 1250000, pd: 2100, pf: 2800, mu: 320, sd: 283, meal: 280, yoga: 250, mat: 55, bottle: 15, exc: 27, med: 18, lm: 1150, ns: 0.1 };
+  caseBox(p, `<p><b>Exam 2: yoga retreat.</b> ${v.C} places, resort rent €${f0(v.rent)}. Discounted €${f0(v.pd)} until 2 months before (would sell out), then €${f0(v.pf)}; full-price demand ~ N(${v.mu}, ${v.sd}). Meals €${v.meal}/person paid in advance; yoga classes €50/day × 5 days paid afterwards per actual participant; exclusive mat €${v.mat} for full-price guests ordered and paid in advance; water bottle €${v.bottle} for everyone bought 3 months before; t-shirt paid by a sponsor; excursion €${v.exc}/person paid per actual participant; meditation for full-price guests €${v.med}/person paid two weeks before (discounted guests may join paying €35 directly to the experts).</p>`);
+  const vCo = (v.pd - v.yoga - v.exc) + (v.mat + v.med), vCu = (v.pf - v.mat - v.med - v.yoga - v.exc) - (v.pd - v.yoga - v.exc), vpr = Y.protection(v.mu, v.sd, vCu, vCo);
+  plQ(L, p, { unofficial: true, topic: 'Protection level', prompt: 'Protection level for full-price places?', unit: 'places', abs: 2,
+    hint: 'Meals and bottles: every place, in advance → drop. Mat and meditation: full only, in advance → lost if empty. Yoga and excursion: per participant, afterwards → saved if empty, but paid by both classes. The €35 goes to the experts, not to the organiser.', solution: `<div class="formula">C<sub>o</sub> = (${v.pd} − 250 − ${v.exc}) + (${v.mat} + ${v.med}) = ${f0(vCo)}<br>C<sub>u</sub> = (${v.pf} − ${v.mat} − ${v.med} − 250 − ${v.exc}) − (${v.pd} − 250 − ${v.exc}) = ${f0(vCu)}</div>` + plSol(v.mu, v.sd, vCu, vCo, vpr, v.C) }, vpr);
+  const S = vpr.S1, vk = (v.C - S) * v.pd - v.meal * v.C - v.bottle * v.C - (v.mat + v.med) * S - (v.yoga + v.exc) * (v.C - S) - v.rent, vs = v.pf - v.yoga - v.exc;
+  OG.mcq(L, p, { unofficial: true, topic: 'Break-even', prompt: `Break-even with protection level ${S}: profit = ${f0(vs)}X ${vk < 0 ? '− ' + f0(-vk) : '+ ' + f0(vk)}. With which probability is break-even reached?`,
+    options: [{ t: vk >= 0 ? 'Certainly: profit is positive even with zero full-price guests' : `When X ≥ ${Math.ceil(-vk / vs)}: read it from the table`, ok: true }, { t: 'About 50%: it depends on reaching the mean demand', why: 'Check the sign of the constant.' }, { t: 'Never: the rent is too high', why: 'The discounted places alone bring in €' + f0((v.C - S) * v.pd) + '.' }] });
+  const lmN2 = v.lm - v.yoga - v.exc, disc2 = v.pd - (1 - v.ns) * (v.yoga + v.exc) + v.ns * lmN2, empty2 = -(v.mat + v.med) + lmN2, full2 = v.pf - v.mat - v.med - v.yoga - v.exc;
+  const vpr2 = Y.protection(v.mu, v.sd, full2 - disc2, disc2 - empty2);
+  plQ(L, p, { unofficial: true, topic: 'Last-minute tickets', prompt: `With ${pct(v.ns)} discounted no-shows and a last-minute ticket at €${f0(v.lm)} (treated like discounted guests), new protection level?`, unit: 'places', abs: 2,
+    hint: 'Same recipe as Futura part 2: value of a discounted place (with no-show resale) vs value of an empty protected place (resold last minute).', solution: `<div class="formula">LM net = ${f0(v.lm)} − 250 − ${v.exc} = ${f0(lmN2)}<br>discounted place = ${f0(v.pd)} − 0.9×277 + 0.1×${f0(lmN2)} = ${f1(disc2)} · empty protected = −73 + ${f0(lmN2)} = ${f0(empty2)}<br>C<sub>o</sub> = ${f1(disc2 - empty2)} · C<sub>u</sub> = ${f0(full2)} − ${f1(disc2)} = ${f1(full2 - disc2)}</div>` + plSol(v.mu, v.sd, full2 - disc2, disc2 - empty2, vpr2, v.C) + '<p class="small">1 − 0.310 = 0.690 sits exactly between Φ(0.49) and Φ(0.50): both readings (179–181) are accepted.</p>' }, vpr2);
+  zTableBox(p, [pr.z, zz, pr2.z, vpr.z, vpr2.z]);
+}
+
+/* ---------- Lab ---------- */
+function buildLab(p) {
+  p.append(el('p', { class: 'muted small' }, 'The class hotel game as a Monte Carlo model: 100 rooms, discounted demand at €300 that always fills what you allow, full-price demand ~ N(43, 6) at €1,100 arriving later, about 20% no-shows, €500 to walk a guest. Set the protection level and the overbooking, and the model plays 4,000 nights to estimate your expected profit.'));
+  const st = { S1: 30, OB: 0, pf: 1100, pd: 300, walk: 500 };
+  const ctl = el('div', { class: 'labctl' });
+  const slider = (label, key, min, max, step, unit) => { const v = el('b', { class: 'mono' }, unit === '€' ? '€' + st[key] : st[key] + unit); const i = el('input', { type: 'range', min, max, step, value: st[key] }); i.oninput = () => { st[key] = +i.value; v.textContent = unit === '€' ? '€' + st[key] : st[key] + unit; run(); }; return el('label', { class: 'sl' }, el('span', { class: 'lr' }, el('span', null, label), v), i); };
+  ctl.append(slider('Protection level S1 (rooms kept for full price)', 'S1', 0, 80, 1, ''), slider('Overbooking (extra bookings over 100)', 'OB', 0, 60, 1, ''), slider('Full price', 'pf', 600, 1600, 50, '€'), slider('Walking cost', 'walk', 100, 1500, 50, '€'));
+  const rooms = el('div', { class: 'rooms', 'aria-label': 'Allocation of the 100 rooms' });
+  const legend = el('div', { class: 'legend' }, el('span', null, el('i', { style: 'background:var(--w2);height:10px;width:10px' }), 'discounted bookings'), el('span', null, el('i', { style: 'background:var(--accent);height:10px;width:10px' }), 'protected for full price'), el('span', null, el('i', { style: 'border:1px dashed var(--muted);height:10px;width:10px' }), 'over capacity (overbooked)'));
+  const meter = el('div', { class: 'meter' });
+  const ch1 = el('div', { class: 'chart' }), ch2 = el('div', { class: 'chart' });
+  const goals = el('div', { class: 'goals' });
+  const formula = el('div', { class: 'case' });
+  p.append(ctl, el('div', { class: 'two' }, el('div', { class: 'stack', style: 'gap:6px' }, el('span', { class: 'small muted' }, 'Bookings you accept'), rooms, legend), meter),
+    el('div', { class: 'two' }, el('div', null, el('h3', null, 'Expected profit vs protection level'), ch1), el('div', null, el('h3', null, 'Expected profit vs overbooking'), ch2)),
+    el('div', { class: 'panel', style: 'padding:12px 14px' }, el('h3', null, 'Challenges'), goals), formula,
+    el('p', { class: 'small muted' }, 'Model assumptions (mine, for illustration): every booking is paid in advance and not refunded; discounted guests book first and take exactly 100 + overbooking − S1 bookings; full-price bookings = min(demand, S1); the no-show rate is normal with mean 20% and standard deviation 3 points, applied to all bookings; any guest beyond 100 who shows up is walked at the walking cost. Variable room costs are ignored, as in the lesson.'));
+  const N = 4000, r = Y.rng(20261202), Dz = [], Rz = [];
+  for (let i = 0; i < N; i++) { Dz.push(Y.normal(r)); Rz.push(Y.normal(r)); }
+  function night(S1, OB) {
+    const disc = Math.max(0, 100 + OB - S1); let tot = 0, walkT = 0, emptyT = 0, lostT = 0;
+    for (let i = 0; i < N; i++) {
+      const D = Math.max(0, Math.round(43 + 6 * Dz[i])), F = Math.min(D, S1), B = disc + F;
+      const rate = Math.min(0.6, Math.max(0, 0.2 + 0.03 * Rz[i])), shows = B - Math.round(B * rate);
+      const walked = Math.max(0, shows - 100);
+      tot += st.pd * disc + st.pf * F - st.walk * walked; walkT += walked; emptyT += Math.max(0, 100 - shows); lostT += D - F;
+    }
+    return { profit: tot / N, walked: walkT / N, empty: emptyT / N, lost: lostT / N };
+  }
+  const bestCache = {};
+  function run() {
+    rooms.innerHTML = '';
+    const disc = Math.max(0, 100 + st.OB - st.S1);
+    for (let i = 0; i < Math.max(100, 100 + st.OB); i++) rooms.append(el('i', { class: i >= 100 ? 'e' : i < Math.min(disc, 100) ? 'd' : 'f' }));
+    const m = night(st.S1, st.OB);
+    /* best over a grid */
+    const key = st.pf + '|' + st.walk; let best = bestCache[key];
+    if (!best) { best = { profit: -Infinity }; for (let s = 20; s <= 70; s++) for (let o = 0; o <= 60; o++) { const x = night(s, o).profit; if (x > best.profit) best = { profit: x, S1: s, OB: o }; } bestCache[key] = best; }
+    const base = night(0, 0).profit;
+    meter.innerHTML = '';
+    [['Expected profit / night', '€' + f0(m.profit), m.profit >= best.profit * 0.995 ? 'ok' : ''], [`Best in the model (S1 ${best.S1}, OB ${best.OB})`, '€' + f0(best.profit), ''], ['Guests walked / night', f2(m.walked), m.walked > 1 ? 'no' : ''], ['Empty rooms / night', f1(m.empty), m.empty > 5 ? 'no' : ''], ['Full-price guests turned away', f1(m.lost), ''], ['All discount, no overbooking', '€' + f0(base), '']]
+      .forEach(([k, v, c]) => meter.append(el('div', null, el('b', { class: c }, v), el('small', null, k))));
+    const pa = [], pb = [];
+    for (let s = 0; s <= 80; s++) pa.push([s, night(s, st.OB).profit]);
+    for (let o = 0; o <= 60; o++) pb.push([o, night(st.S1, o).profit]);
+    const Cu = st.pf - st.pd, Co = st.pd, pl = Y.protection(43, 6, Cu, Co);
+    const obCo = st.walk - st.pd, obCu = st.pd, obr = Y.overbookNormal(20, 3, obCu, Math.max(1, obCo));
+    const obGuess = obCo <= 0 ? null : Math.round(20 + Y.zTable(1 - obCo / (obCu + obCo)) * 3);
+    const yMin = Math.min(...pa.map(x => x[1]), ...pb.map(x => x[1])) * 0.98;
+    const yMax = Math.max(best.profit, ...pa.map(x => x[1]), ...pb.map(x => x[1])) * 1.02;
+    OG.lineChart(ch1, { width: 380, height: 220, label: 'Expected profit vs protection level', xmin: 0, xmax: 80, ymin: yMin, ymax: yMax, xlabels: [[0, '0'], [20, '20'], [40, '40'], [60, '60'], [80, '80']],
+      bands: [{ x0: pl.S1 - 0.4, x1: pl.S1 + 0.4, color: 'var(--good)', op: 0.6 }, { x0: st.S1 - 0.4, x1: st.S1 + 0.4, color: 'var(--bad)', op: 0.6 }], series: [{ pts: pa, color: 'var(--accent)', width: 2.5 }] });
+    OG.lineChart(ch2, { width: 380, height: 220, label: 'Expected profit vs overbooking', xmin: 0, xmax: 60, ymin: yMin, ymax: yMax, xlabels: [[0, '0'], [15, '15'], [30, '30'], [45, '45'], [60, '60']],
+      bands: (obGuess != null ? [{ x0: obGuess - 0.2, x1: obGuess + 0.2, color: 'var(--good)', op: 0.6 }] : []).concat([{ x0: st.OB - 0.2, x1: st.OB + 0.2, color: 'var(--bad)', op: 0.6 }]), series: [{ pts: pb, color: 'var(--w2)', width: 2.5 }] });
+    ch1.append(el('div', { class: 'legend' }, el('span', null, el('i', { style: 'background:var(--bad)' }), 'your setting'), el('span', null, el('i', { style: 'background:var(--good)' }), 'marginal analysis')));
+    ch2.append(el('div', { class: 'legend' }, el('span', null, el('i', { style: 'background:var(--bad)' }), 'your setting'), el('span', null, el('i', { style: 'background:var(--good)' }), 'no-show-only estimate')));
+    formula.innerHTML = `<p><b>Marginal analysis check.</b> Protection: C<sub>u</sub> = ${st.pf} − ${st.pd} = ${Cu}, C<sub>o</sub> = ${st.pd}, ratio ${f3(pl.ratio)}, z = ${zs(pl.z)} → S<sub>1</sub> = 43 ${sgn(pl.z)} × 6 = <b>${pl.S1}</b>.</p>` +
+      (obCo > 0 ? `<p>Overbooking: an extra booking always pays €${st.pd}; if it shows up with the hotel full you pay €${st.walk}. C<sub>u</sub> = ${obCu} (empty room), C<sub>o</sub> = ${st.walk} − ${st.pd} = ${obCo} (walk minus what the guest paid). P(no-shows ≥ OB) ≥ ${f3(obCo / (obCu + obCo))} → with no-shows ~ N(20, 3): OB ≈ <b>${obGuess}</b>. The model's best overbooking is higher, for two reasons the textbook formula leaves out: rooms protected for full price that do not sell are empty too (about ${f1(night(st.S1, 0).empty - 20 > 0 ? night(st.S1, 0).empty - 20 : 0)} on average at your S1, beyond the no-shows), and no-shows grow with the bookings you take (20% of 125 is 25, not 20). Overbooking covers both.</p><p>Near the top the profit surface is flat: raising S<sub>1</sub> and the overbooking by the same amount leaves the discounted bookings unchanged, so quite different settings earn almost the same.</p>` : `<p>Overbooking: walking a guest costs less than the price they prepaid, so in this model every extra booking pays: overbook to the limit (unrealistic: in real life image costs and regulation step in).</p>`);
+    const ch = [
+      { t: 'Get within 0.5% of the best expected profit in the model', f: () => m.profit >= best.profit * 0.995 },
+      { t: 'Double the profit of "all discount, no overbooking"', f: () => m.profit >= 2 * base },
+      { t: 'Walk fewer than 0.5 guests a night while staying within 2.5% of the best', f: () => m.walked < 0.5 && m.profit >= best.profit * 0.975 },
+      { t: 'Raise the walking cost to €1,000 or more and find the new best overbooking (within 0.5%)', f: () => st.walk >= 1000 && m.profit >= best.profit * 0.995 },
+    ];
+    goals.innerHTML = '';
+    ch.forEach(c => { const ok = c.f(); goals.append(el('span', { class: ok ? 'ok' : '' }, el('i', null, ok ? '✓' : '○'), c.t)); });
+  }
+  run();
+  p.append(el('p', { class: 'small' }, 'Play the full request-by-request version of the class game: ', el('a', { href: 'https://celiksuakd.github.io/yield-management-game/' }, 'Yield Management game'), '.'));
+}
+
+const start = (location.hash || '').slice(1);
+go(LEVELS.some(l => l.id === start) ? start : 'map');
+</script>
+</body>
+</html>

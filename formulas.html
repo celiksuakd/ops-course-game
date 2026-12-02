@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Formula Sheet · Ops Course Game</title>
+<meta name="description" content="Every formula of the Operations Management course, searchable and printable, with the Lq table for M/M/c queues and the standard normal table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="shared/core.css">
+<style>
+.search{display:flex;gap:10px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:4;background:var(--paper);padding:10px 0;border-bottom:1.5px solid var(--ink)}
+.search input{flex:1 1 220px;font:500 1rem var(--f-body,inherit);padding:9px 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--card);color:var(--ink)}
+.jump{display:flex;flex-wrap:wrap;gap:6px}
+.jump a{font:500 .78rem var(--f-mono);padding:3px 8px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none}
+.fsec{margin-top:26px}
+.fsec>h2{border-bottom:3px solid var(--wc);padding-bottom:4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin-top:10px}
+.fc{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--wc);border-radius:0 6px 6px 0;padding:10px 12px;break-inside:avoid}
+.fc h3{font-size:.95rem;margin:0 0 6px}
+.fc .eq{font:500 .9rem/1.55 var(--f-mono);overflow-x:auto}
+.fc .note{font-size:.82rem;color:var(--muted);margin-top:6px}
+.fc .tagx{font:500 .7rem var(--f-mono);color:var(--muted);margin-top:6px}
+.fc mark{background:color-mix(in srgb,var(--warn) 35%,transparent);color:inherit}
+.none{margin-top:20px}
+details.tab{margin-top:14px}
+details.tab summary{cursor:pointer;font-weight:600}
+.tblwrap{overflow-x:auto;margin-top:8px}
+.tblwrap table{border-collapse:collapse;font:.76rem var(--f-mono)}
+.tblwrap th,.tblwrap td{border:1px solid var(--line);padding:2px 6px;text-align:right}
+.tblwrap th{background:var(--other)}
+@media print{
+  .search .btn,.top .tools,.back,.jump{display:none!important}
+  .search{position:static;border:none}
+  body{background:#fff;color:#000}
+  .fc{border-color:#999}
+  .cards{grid-template-columns:1fr 1fr}
+  .fsec{break-before:auto}
+  details.tab{break-before:page}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="stack" style="gap:4px">
+      <a class="back" href="index.html">← All worlds</a>
+      <div class="eyebrow">Reference</div>
+      <h1>Formula sheet</h1>
+    </div>
+    <div class="tools"><button class="btn small ghost" id="theme" type="button">Dark mode</button></div>
+  </header>
+  <p class="small muted" style="max-width:70ch">Every formula as the course uses it, with its rounding conventions. Type to filter (try "EPE", "Little", "overbooking"). Print gives a clean two-column sheet with both tables. Entries marked <span class="tag">unofficial</span> come from the textbook behind a slide, not from an official solution.</p>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search formulas…" aria-label="Search formulas" autocomplete="off">
+    <button class="btn small" type="button" onclick="window.print()">Print</button>
+  </div>
+  <nav class="jump" id="jump" style="margin-top:10px"></nav>
+  <main id="out"></main>
+  <p class="none muted" id="none" hidden>No formula matches.</p>
+  <section id="tables" class="fsec" style="--wc:var(--ink)">
+    <h2>Course tables</h2>
+    <details class="tab" id="lqTab"><summary>L<sub>q</sub> for M/M/c queues (λ/µ rows, c = 1…8)</summary><p class="small muted">Blank = the queue is unstable (λ/µ ≥ c). The course reads the nearest row; interpolating is also accepted.</p><div class="tblwrap" id="lqT"></div></details>
+    <details class="tab" id="zTab"><summary>Standard normal table Φ(z), z = 0.00 … 2.99</summary><p class="small muted">For p &lt; 0.5 look up 1 − p and change the sign of z. The course takes the closest entry.</p><div class="tblwrap" id="zT"></div></details>
+  </section>
+</div>
+<script src="shared/core.js"></script>
+<script src="shared/queue.js"></script>
+<script src="shared/yield.js"></script>
+<script>
+OG.themeButton(document.getElementById('theme'));
+const S = [
+ { id: 'w1', name: 'World 1 · Operations Strategy', cards: [
+  ['Strategy chain', 'Market requirements → desired performance ↔ achievable performance ← operations levers', 'Gap analysis: where desired and achievable performance differ, act on the levers (structural and infrastructural).', 'framework levers gap'],
+  ['Order winners survey', 'Share of criterion i = points to i / 100, averaged over representative customers (weight by order significance)', 'Qualifiers: must reach the threshold, no points. Order winners: distribute 100 points.', 'order winner qualifier 100 points'],
+  ['Intervention priority', 'Importance to the customer (vertical) vs performance against competitors (horizontal)', 'Act first where importance is high and performance is poor; high performance on unimportant criteria may be over-investment.', 'importance performance matrix priority'],
+  ['Capacity strategy', 'Level (smooth with inventory) · Chase (match demand) · Demand management', 'Timing of increments: lead (risk idle capacity) vs lag (risk lost sales) vs track the average.', 'capacity smoothing chase lead lag'],
+  ['Variability vs uncertainty', 'Variability: demand − average demand · Uncertainty: demand − forecast', 'Against uncertainty: decouple (stock), capacity buffers, manage delivery time, +1 attack the causes.', 'variability uncertainty forecast'],
+ ]},
+ { id: 'w2', name: 'World 2 · Queue Management', cards: [
+  ['Utilisation', 'ρ = λ/µ · utilisation u = λ/(c·µ) < 1', 'Use the same time unit for λ and µ. µ = 1 / mean service time.', 'utilisation rho stability'],
+  ["Little's law", 'L = λ·W · L<sub>s</sub> = L<sub>q</sub> + ρ · W<sub>s</sub> = W<sub>q</sub> + 1/µ', 'Holds for any stable queue.', 'little queue'],
+  ['M/M/1', 'L<sub>s</sub> = λ/(µ−λ) · L<sub>q</sub> = ρλ/(µ−λ)<br>W<sub>s</sub> = 1/(µ−λ) · W<sub>q</sub> = ρ/(µ−λ)<br>P<sub>0</sub> = 1 − ρ · P<sub>n</sub> = (1 − ρ)ρ<sup>n</sup>', '', 'mm1 single server'],
+  ['M/M/c', 'L<sub>q</sub> from the table (row λ/µ, column c)<br>L<sub>s</sub> = L<sub>q</sub> + λ/µ · W<sub>q</sub> = L<sub>q</sub>/λ · W<sub>s</sub> = W<sub>q</sub> + 1/µ', 'Sizing: try c = ⌊λ/µ⌋ + 1, +1… until the target holds.', 'mmc multi server table sizing'],
+  ['M/M/c: P<sub>0</sub> and waiting probability', 'P<sub>0</sub> = 1 / [Σ<sub>n=0..c−1</sub> ρ<sup>n</sup>/n! + ρ<sup>c</sup>/(c!(1 − ρ/c))]<br>P(wait) = ρ<sup>c</sup>P<sub>0</sub> / (c!(1 − ρ/c))', 'The exact L<sub>q</sub> = P(wait)·(ρ/c)/(1 − ρ/c).', 'mmc p0 erlang'],
+  ['M/G/1 (Pollaczek–Khinchine)', 'L<sub>q</sub> = (λ²σ² + ρ²) / (2(1 − ρ))', 'σ = standard deviation of service time. Constant service: σ = 0, L<sub>q</sub> halves.', 'mg1 constant service'],
+  ['Limited queue M/M/1/N', 'P<sub>n</sub> = (1 − ρ)ρ<sup>n</sup>/(1 − ρ<sup>N+1</sup>) · effective λ = λ(1 − P<sub>N</sub>)', '', 'finite limited capacity balking'],
+  ['Priorities, one server, two classes', 'ρ<sub>i</sub> = λ<sub>i</sub>/µ<br>Preemptive: W<sub>s1</sub> = (1/µ)/(1 − ρ<sub>1</sub>) · W<sub>s2</sub> = (1/µ)/((1 − ρ<sub>1</sub>)(1 − ρ<sub>1</sub> − ρ<sub>2</sub>))<br>Non-preemptive: W<sub>s1</sub> = ((1 + ρ<sub>2</sub>)/µ)/(1 − ρ<sub>1</sub>) · W<sub>s2</sub> = ((1 − ρ<sub>1</sub>(1 − ρ<sub>1</sub> − ρ<sub>2</sub>))/µ)/((1 − ρ<sub>1</sub>)(1 − ρ<sub>1</sub> − ρ<sub>2</sub>))', 'Class 1 has priority. Same µ for both classes.', 'priority classes preemptive non-preemptive'],
+  ['Poisson & exponential', 'P(n arrivals in t) = e<sup>−λt</sup>(λt)<sup>n</sup>/n!<br>P(service ≤ t) = 1 − e<sup>−µt</sup>', '', 'poisson exponential arrivals'],
+  ['Networks of queues', 'λ<sub>j</sub> = external arrivals + Σ routed flows · each node as M/M/c with its own λ<sub>j</sub><br>W<sub>path</sub> = Σ W<sub>s</sub> of the nodes visited', 'Jackson networks: nodes behave independently.', 'network jackson path'],
+ ]},
+ { id: 'w3', name: 'World 3 · Yield Management', cards: [
+  ['Underage & overage', 'C<sub>u</sub> = cost of protecting too few · C<sub>o</sub> = cost of protecting too many<br>Two fares: C<sub>u</sub> = P<sub>f</sub> − P<sub>d</sub>, C<sub>o</sub> = P<sub>d</sub>', '', 'cu co underage overage critical ratio'],
+  ['Protection level (Littlewood)', 'P(D<sub>full</sub> ≤ S<sub>1</sub>) = C<sub>u</sub>/(C<sub>u</sub> + C<sub>o</sub>)<br>S<sub>1</sub> = µ + zσ · booking limit = C − S<sub>1</sub>', 'z from the normal table, closest entry; S<sub>1</sub> rounded to a whole seat.', 'protection littlewood booking limit z'],
+  ['σ from a percentile', 'σ = (x − µ)/z, with Φ(z) = given percentile<br>Interval µ ± k: σ = k/z with Φ(z) = (1 + share)/2', '', 'sigma percentile interval'],
+  ['Overbooking', 'Normal no-shows: P(NS ≤ OB) = C<sub>u</sub>/(C<sub>u</sub> + C<sub>o</sub>) → OB = µ<sub>NS</sub> + zσ<sub>NS</sub><br>Binomial: largest OB with P(shows ≤ C) ≥ C<sub>o</sub>/(C<sub>u</sub> + C<sub>o</sub>)', 'C<sub>u</sub> = margin of an empty seat or room · C<sub>o</sub> = cost of walking/bumping net of the price paid.', 'overbooking no show binomial'],
+  ['EMSR-b (n fares)', 'Aggregate classes 1…i: f̄<sub>i</sub> = Σλ<sub>j</sub>f<sub>j</sub>/Σλ<sub>j</sub> · µ = Σµ<sub>j</sub> · σ = √Σσ<sub>j</sub>²<br>P(D > θ<sub>i</sub>) = f<sub>i+1</sub>/f̄<sub>i</sub> → θ<sub>i</sub> = µ + zσ', 'Protection for classes 1…i against class i+1.', 'emsr nested multiple fares'],
+  ['Allocation by linear programming', 'max Σ f<sub>j</sub>x<sub>j</sub> · s.t. Σ x<sub>j</sub> ≤ C, x<sub>j</sub> ≤ D<sub>j</sub>', 'Deterministic demand: fill the highest margins first.', 'allocation linear programming lp'],
+  ['Marginal analysis', 'Protect seat S while P<sub>f</sub>·P(D<sub>full</sub> ≥ S) ≥ P<sub>d</sub>', 'Same answer as the critical ratio.', 'marginal analysis'],
+ ]},
+ { id: 'w4', name: 'World 4 · System Physics', cards: [
+  ['Available time', 'T<sub>a</sub> = shifts × (shift length − breaks)', 'Keep units consistent with C/T (usually seconds).', 'available time ta shifts'],
+  ['Production required', 'p = demand / (1 − scrap)', 'Rounded up to whole pieces.', 'scrap production required yield'],
+  ['Capacity of a station', 'Capacity = T<sub>a</sub> · A / (C/T)', 'Decoupled line (stocks between stations): the minimum station capacity.', 'capacity availability ct decoupled'],
+  ['Coupled line', 'C/T<sub>line</sub> = max C/T · A<sub>line</sub> = Π A<sub>i</sub><br>Capacity = T<sub>a</sub>·A<sub>line</sub>/C/T<sub>line</sub>', 'Coupling multiplies the stoppages.', 'coupled line availability product'],
+  ['Feasibility with setups', 'EPE·T<sub>p</sub> + T<sub>su</sub> ≤ EPE·T<sub>a</sub> · T<sub>p</sub> = p·(C/T)/A · T<sub>su</sub> = setups·C/O', '', 'feasibility setup epe'],
+  ['Minimum batch size', 'X = (T<sub>a</sub> − T<sub>p</sub>)/C/O → whole setups (round down)<br>MBS = p / X', 'The lesson sometimes rounds X up; the official solutions round down. Both are accepted in the game.', 'mbs minimum batch setups'],
+  ["Little's law", 'WIP = TH × CT', 'Any stable system, any distribution.', 'little wip throughput cycle time'],
+  ['Best, worst, practical worst case', 'W<sub>0</sub> = r<sub>b</sub>·T<sub>0</sub><br>Best: TH = min(w/T<sub>0</sub>, r<sub>b</sub>), CT = max(T<sub>0</sub>, w/r<sub>b</sub>)<br>Worst: TH = 1/T<sub>0</sub>, CT = w·T<sub>0</sub><br>PWC: TH = w·r<sub>b</sub>/(W<sub>0</sub> + w − 1), CT = T<sub>0</sub> + (w − 1)/r<sub>b</sub>', 'PWC from Factory Physics.', 'best worst practical worst case conwip critical wip', true],
+  ['Kingman (G/G/1)', 'CT<sub>q</sub> = ((c<sub>a</sub>² + c<sub>e</sub>²)/2) · (u/(1 − u)) · t<sub>e</sub>', 'VUT: variability × utilisation × time.', 'kingman vut variability utilisation'],
+  ['Input / output control', 'WIP<sub>end</sub> = WIP<sub>start</sub> + input − output', 'Release less than capacity to keep WIP and CT under control.', 'input output control wip'],
+ ]},
+ { id: 'w5', name: 'World 5 · Operational Excellence (Lean)', cards: [
+  ['Available time and takt', 'T<sub>a</sub> = shifts × (shift − breaks) · TT = T<sub>a</sub> × dedication / D', 'D = daily demand of the family.', 'takt time available'],
+  ['EPE (every part every…)', 'EPE ≥ T<sub>s</sub>/(T<sub>a</sub> − T<sub>p</sub>)<br>T<sub>p</sub> = (C/T / A)·D · T<sub>s</sub> = n·C/O · T<sub>a</sub> × dedication if shared', 'Company EPE = the worst (largest) stage EPE.', 'epe every part every interval'],
+  ['Maximum changeover (SMED target)', 'x ≤ EPE<sub>target</sub>·(T<sub>a</sub> − T<sub>p</sub>)/n', 'From a stock cap: EPE<sub>target</sub> = cap/(2D) (external) or cap/(1.5D) (internal).', 'smed changeover setup reduction'],
+  ['Supermarkets', 'Internal: 1.5·EPE·D · External (finished goods): 2·EPE·D<br>Raw material: 2·D·supplier interval', 'Use the EPE of the stage upstream of the supermarket.', 'supermarket kanban sizing'],
+  ['FIFO lane', 'FIFO = 1.5 · Δshifts · demand per shift', 'Δshifts = difference in shifts worked by the two stages.', 'fifo lane'],
+  ['Inventory in days', 'days = stock / daily usage', 'Lead time = Σ inventory days + Σ C/T.', 'inventory days lead time vsm'],
+  ['Operators / stations', 'n = ⌈work content / TT⌉', 'Balance so each station is just under TT.', 'operators stations balancing line'],
+  ['Pitch and pre-shop pool', 'pitch = TT × pack size · pool = D + 3·var·D', '', 'pitch pacemaker pool heijunka'],
+  ['Mixed MTS / MTO stage', 'T<sub>a,std</sub> = T<sub>a</sub> − T<sub>p,spec</sub> − T<sub>s,spec</sub> · EPE<sub>std</sub> = T<sub>s,std</sub>/(T<sub>a,std</sub> − T<sub>p,std</sub>)', 'Specials go first in unit batches.', 'special standard mixed mto mts'],
+  ['Control charts (X̄–R)', 'UCL<sub>x</sub> = X̄ + A<sub>2</sub>R̄ · LCL<sub>x</sub> = X̄ − A<sub>2</sub>R̄<br>UCL<sub>R</sub> = D<sub>4</sub>R̄ · LCL<sub>R</sub> = D<sub>3</sub>R̄', 'n = 5: A<sub>2</sub> = 0.577, D<sub>4</sub> = 2.114, D<sub>3</sub> = 0.', 'control chart spc ucl lcl'],
+ ]},
+];
+const out = document.getElementById('out'), q = document.getElementById('q'), none = document.getElementById('none'), jump = document.getElementById('jump');
+const strip = h => h.replace(/<[^>]+>/g, '');
+S.forEach(sec => {
+  jump.append(OG.el('a', { href: '#' + sec.id }, sec.name.split(' · ')[1]));
+  const box = OG.el('section', { class: 'fsec', id: sec.id, style: `--wc:var(--${sec.id})` }, OG.el('h2', null, sec.name));
+  const cards = OG.el('div', { class: 'cards' });
+  sec.cards.forEach(([t, f, n, tags, unoff]) => {
+    const c = OG.el('article', { class: 'fc' }, OG.el('h3', { html: t + (unoff ? ' <span class="tag">unofficial</span>' : '') }), OG.el('div', { class: 'eq', html: f }), n ? OG.el('div', { class: 'note', html: n }) : null, OG.el('div', { class: 'tagx' }, tags));
+    c.dataset.text = (strip(t + ' ' + f + ' ' + n) + ' ' + tags + ' ' + sec.name).toLowerCase();
+    cards.append(c);
+  });
+  box.append(cards); out.append(box);
+});
+jump.append(OG.el('a', { href: '#tables' }, 'Tables'));
+q.addEventListener('input', () => {
+  const words = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean); let shown = 0;
+  out.querySelectorAll('.fsec').forEach(sec => { let k = 0; sec.querySelectorAll('.fc').forEach(c => { const hit = words.every(w => c.dataset.text.includes(w)); c.hidden = !hit; if (hit) k++; }); sec.hidden = !k; shown += k; });
+  none.hidden = shown > 0;
+});
+/* tables */
+const cs = [1, 2, 3, 4, 5, 6, 7, 8];
+let h = '<table><thead><tr><th>λ/µ</th>' + cs.map(c => `<th>c=${c}</th>`).join('') + '</tr></thead><tbody>';
+Q.ROWS.forEach(r => { h += `<tr><th>${r.toFixed(2)}</th>` + cs.map(c => { const v = Q.tab(r, c); return `<td>${v == null ? '' : v.toFixed(4)}</td>`; }).join('') + '</tr>'; });
+document.getElementById('lqT').innerHTML = h + '</tbody></table>';
+let z = '<table><thead><tr><th>z</th>' + [...Array(10)].map((_, j) => `<th>.0${j}</th>`).join('') + '</tr></thead><tbody>';
+for (let i = 0; i < 30; i++) z += `<tr><th>${(i / 10).toFixed(1)}</th>` + [...Array(10)].map((_, j) => `<td>${Y.TABLE[i * 10 + j].p.toFixed(4)}</td>`).join('') + '</tr>';
+document.getElementById('zT').innerHTML = z + '</tbody></table>';
+let openState = [];
+window.addEventListener('beforeprint', () => { q.value = ''; q.dispatchEvent(new Event('input')); openState = [...document.querySelectorAll('details')].map(d => d.open); document.querySelectorAll('details').forEach(d => d.open = true); });
+window.addEventListener('afterprint', () => document.querySelectorAll('details').forEach((d, i) => d.open = openState[i]));
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exam Boss · Ops Course Game</title>
+<meta name="description" content="A timed mixed exam drawn from all five worlds of the Ops Course Game: strategy theory, a queueing exercise, a yield management exercise, a system physics exercise and a value stream exercise, with a graded report and topics to review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="shared/core.css">
+<style>
+:root{--accent:var(--ink)}
+.intro{max-width:70ch}
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px}
+.setup .panel h3{margin-bottom:6px}
+.exbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--paper);border-bottom:1.5px solid var(--ink);padding:10px 0;margin-bottom:14px}
+.exbar .clock{font:600 1.35rem var(--f-mono)}
+.exbar .clock.low{color:var(--bad)}
+.sec{margin-top:22px}
+.sec > h2{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sec > h2 small{font:500 .8rem var(--f-mono);color:var(--muted)}
+.case{border-left:4px solid var(--wc,var(--ink));padding:10px 14px;background:var(--card);border-radius:0 6px 6px 0;font-size:.93rem;margin:8px 0 4px}
+.case p+p{margin-top:8px}
+.mc button.pick{outline:2.5px solid var(--ink);outline-offset:1px;font-weight:600}
+.res{display:inline-block;font:600 .8rem var(--f-mono);padding:2px 8px;border-radius:4px;margin-left:8px}
+.res.ok{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.res.no{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.grade{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.grade .big{font:700 3rem var(--f-display);line-height:1}
+.secrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:.92rem}
+.secrow .meterbar{grid-column:1/-1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.secrow .meterbar i{display:block;height:100%;background:var(--wc,var(--ink))}
+.review li{margin:4px 0}
+.hist{font-size:.88rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="stack" style="gap:4px">
+      <a class="back" href="index.html">← All worlds</a>
+      <div class="eyebrow">Final</div>
+      <h1>Exam Boss</h1>
+    </div>
+    <div class="tools">
+      <a class="btn small ghost" href="formulas.html" target="_blank" rel="noopener">Formula sheet ↗</a>
+      <button class="btn small ghost" id="theme" type="button">Dark mode</button>
+    </div>
+  </header>
+  <main id="stage"></main>
+</div>
+<script src="shared/core.js"></script>
+<script src="shared/queue.js"></script>
+<script src="shared/yield.js"></script>
+<script src="shared/physics.js"></script>
+<script src="shared/lean.js"></script>
+<script>
+const { el, rnd, pick, shuffle, fmt, pct } = OG;
+OG.themeButton(document.getElementById('theme'));
+const f0 = n => fmt(n, 0), f1 = n => fmt(n, 1), f2 = n => fmt(n, 2), f3 = n => fmt(n, 3);
+const stage = document.getElementById('stage');
+const WN = { w1: 'Operations Strategy', w2: 'Queue Management', w3: 'Yield Management', w4: 'System Physics', w5: 'Operational Excellence' };
+const WC = { w1: 'var(--w1)', w2: 'var(--w2)', w3: 'var(--w3)', w4: 'var(--w4)', w5: 'var(--w5)' };
+
+/* ============ Section A: strategy theory (MCQ bank) ============ */
+const BANK = [
+  { topic: 'Strategy levels', link: 'w1-strategy.html#l1', prompt: 'A board moves money from its kettle business into coffee machines. Which strategy level is this?', options: [{ t: 'Corporate', ok: true }, { t: 'Business unit' }, { t: 'Functional (operations)' }], why: 'Allocating resources between businesses is corporate strategy.' },
+  { topic: 'Strategy levels', link: 'w1-strategy.html#l1', prompt: 'In the course\'s innovative approach, how do functional strategies relate to the business unit strategy?', options: [{ t: 'Functional VPs interact to define BU and corporate strategy: integration in both directions', ok: true }, { t: 'They are derived top-down after the BU strategy is fixed' }, { t: 'Each function sets its own strategy independently' }], why: 'Not independent, not sequential: integration and bi-direction.' },
+  { topic: 'OW vs qualifier', link: 'w1-strategy.html#l2', prompt: 'How does the course say you find the order winners and qualifiers?', options: [{ t: 'Representative customers and significant orders: interview, rank, distribute 100 points among the order winners', ok: true }, { t: 'Ask the sales manager which criteria matter most' }, { t: 'Benchmark the top competitor\'s brochure' }], why: 'Quantify with customers; expect surprises.' },
+  { topic: 'OW vs qualifier', link: 'w1-strategy.html#l2', prompt: 'Your plant is well above the threshold of a qualifier. Marketing wants it improved further. Your answer?', options: [{ t: 'Little to gain: beyond the threshold a qualifier wins no extra orders; invest in order winners', ok: true }, { t: 'Improve it: every criterion wins more orders when improved' }, { t: 'Lower it to the threshold to save cost immediately' }], why: 'Qualifiers only need to be above the threshold.' },
+  { topic: 'Trade-offs', link: 'w1-strategy.html#l3', prompt: 'The market wants more variety and lower cost, beyond the plant\'s current trade-off curve. The course\'s answer?', options: [{ t: 'Moving along the curve cannot get there: you need change (what, how, who, resources) to shift the curve', ok: true }, { t: 'Pick the point on the curve closest to the market' }, { t: 'Trade-offs are a myth: just do both' }], why: 'Overcoming a trade-off needs a change project.' },
+  { topic: 'Plant configuration', link: 'w1-strategy.html#l3', prompt: 'High volume, very low variety. Which production system fits?', options: [{ t: 'Line / continuous flow', ok: true }, { t: 'Job shop' }, { t: 'Project' }, { t: 'Batch' }], why: 'Job shop = low volume, high variety; batch is in the middle.' },
+  { topic: 'Smoothing & filling', link: 'w1-strategy.html#l5', prompt: '"Smoothing with inventory" in capacity strategy means…', options: [{ t: 'Using spare capacity in low periods to build stock for the peaks', ok: true }, { t: 'Keeping a constant safety stock of every product' }, { t: 'Matching capacity to demand every month (chase)' }], why: 'Stock carries capacity from low to high periods.' },
+  { topic: 'Timing of change', link: 'w1-strategy.html#l5', prompt: 'A capacity increment arrives late while demand runs on the upper forecast bound. Result?', options: [{ t: 'Demand exceeds capacity: lost sales or long delays', ok: true }, { t: 'Idle capacity' }, { t: 'No effect if the increment is large enough' }], why: 'Early capacity with low demand gives idle capacity instead.' },
+  { topic: 'Variability vs uncertainty', link: 'w1-strategy.html#l6', prompt: 'Which definition is the course\'s?', options: [{ t: 'Variability: demand vs its average. Uncertainty: demand vs the forecast', ok: true }, { t: 'Variability: demand vs the forecast. Uncertainty: demand vs its average' }, { t: 'They are synonyms' }], why: 'Variability can be planned for; uncertainty is the forecast error.' },
+  { topic: 'Coping with uncertainty', link: 'w1-strategy.html#l6', prompt: 'Besides decoupling, capacity buffers and managing delivery delays, the course\'s "+1" against uncertainty is…', options: [{ t: 'Attack the causes: study the forecast errors and turn uncertainty into manageable variability', ok: true }, { t: 'Buy a better forecasting software' }, { t: 'Double the safety stock' }], why: 'Understand the phenomenon behind the deviations.' },
+  { topic: 'Variability sources', link: 'w1-strategy.html#l6', prompt: '20% of the products cause 80% of the demand variability and it cannot be removed. Suggestion?', options: [{ t: 'Isolate it (separate line or channel) so the stable 80% is not disturbed', ok: true }, { t: 'Spread it over all lines to average it out' }, { t: 'Drop those products immediately' }], why: 'Spreading it contaminates the stable products.' },
+  { topic: 'Service characteristics', link: 'w1-strategy.html#l4', prompt: 'Why can\'t a service firm use finished-goods stock to absorb demand peaks?', options: [{ t: 'Services are produced and consumed at the same time (perishable): capacity or the queue must absorb peaks', ok: true }, { t: 'Because storing services is too expensive' }, { t: 'It can: services are stored as backlog in a warehouse' }], why: 'Simultaneity: the customer is part of the process.' },
+];
+function secStrategy() {
+  const qs = shuffle(BANK).slice(0, 5).map(b => ({ type: 'mcq', world: 'w1', topic: b.topic, link: b.link, prompt: b.prompt, options: shuffle(b.options), solution: `<p>${b.why}</p>` }));
+  return { id: 'A', world: 'w1', title: 'Operations strategy (theory)', intro: '<p>Five questions on the course frameworks. One answer each.</p>', qs };
+}
+
+/* ============ Section B: queue exercise ============ */
+function secQueue() {
+  let s, lam, r; do { s = pick([2, 2.5, 3, 4, 5]); lam = rnd(24, 90); r = lam * s / 60; } while (r < 1.1 || r > 4.4);
+  let c = Math.ceil(r / 0.85); if (c - r < 0.3) c++;
+  const mu = 60 / s, A = { row: Q.mmc(lam, mu, c, 'row'), interp: Q.mmc(lam, mu, c, 'interp'), exact: Q.mmc(lam, mu, c, 'exact') };
+  const row = Q.lqNearestRow(r, c);
+  const office = pick(['a post office', 'a pharmacy counter', 'a ticket office', 'a bank branch']);
+  const qs = [];
+  qs.push({ type: 'num', world: 'w2', topic: 'M/M/c', link: 'w2-queue.html#l4', prompt: 'Utilisation of each server?', answer: lam / (c * mu), abs: 0.006, alsoPct: true, dp: 3, solution: `<div class="formula">ρ = λ/µ = ${lam}/${f1(mu)} = ${f3(r)} · utilisation = ρ/c = ${f3(lam / (c * mu))}</div>` });
+  qs.push({ type: 'num', world: 'w2', topic: 'M/M/c', link: 'w2-queue.html#l4', prompt: 'Average number of customers waiting in line, L<sub>q</sub>?', answer: A.row.Lq, tol: 0.02, alts: [A.interp.Lq, A.exact.Lq], dp: 3, unit: 'customers', solution: `<div class="formula">Table at λ/µ = ${f2(row.row)} (nearest row to ${f3(r)}), c = ${c}: L<sub>q</sub> = ${f3(A.row.Lq)} (interpolated ${f3(A.interp.Lq)}, exact ${f3(A.exact.Lq)})</div>` });
+  qs.push({ type: 'num', world: 'w2', topic: 'M/M/c', link: 'w2-queue.html#l4', prompt: 'Average waiting time in line W<sub>q</sub>, in minutes?', answer: A.row.Wq * 60, tol: 0.02, alts: [A.interp.Wq * 60, A.exact.Wq * 60], dp: 2, unit: 'min', solution: `<div class="formula">W<sub>q</sub> = L<sub>q</sub>/λ = ${f3(A.row.Lq)}/${lam} h = ${f2(A.row.Wq * 60)} min</div>` });
+  qs.push({ type: 'num', world: 'w2', topic: 'M/M/c', link: 'w2-queue.html#l4', prompt: 'Average time in the system W<sub>s</sub>, in minutes?', answer: A.row.Ws * 60, tol: 0.01, alts: [A.interp.Ws * 60, A.exact.Ws * 60], dp: 2, unit: 'min', solution: `<div class="formula">W<sub>s</sub> = W<sub>q</sub> + 1/µ = ${f2(A.row.Wq * 60)} + ${s} = ${f2(A.row.Ws * 60)} min</div>` });
+  const wsOf = (k, mode) => { if (k <= r) return Infinity; if (mode === 'row') { const t = Q.lqNearestRow(r, k).lq; return t == null ? Infinity : (t / lam) * 60 + s; } return Q.mmc(lam, mu, k, 'exact').Ws * 60; };
+  const target = Math.round((s + pick([0.3, 0.5, 1])) * 10) / 10;
+  const need = mode => { for (let k = Math.floor(r) + 1; k <= 12; k++) if (wsOf(k, mode) < target) return k; return 12; };
+  const nRow = need('row'), nEx = need('exact');
+  qs.push({ type: 'num', world: 'w2', topic: 'Sizing', link: 'w2-queue.html#l4', prompt: `Management wants W<sub>s</sub> below <b>${f1(target)} min</b>. Smallest number of servers?`, answer: nRow, abs: 0, alts: [nEx], dp: 0, unit: 'servers',
+    solution: `<div class="formula">${[...Array(Math.max(1, nRow - Math.floor(r)) + 1)].map((_, i) => Math.floor(r) + 1 + i).filter(k => k <= 12).map(k => `c = ${k}: W<sub>s</sub> = ${isFinite(wsOf(k, 'row')) ? f2(wsOf(k, 'row')) : '∞'} min`).join(' · ')} → ${nRow}</div>` });
+  return { id: 'B', world: 'w2', title: 'Queue management', intro: `<p>Customers arrive at ${office} at <b>${lam} per hour</b> (Poisson). Service takes on average <b>${s} min</b> (exponential). There are <b>${c} servers</b> and one queue. Use the course table for L<sub>q</sub>.</p>`, qs };
+}
+
+/* ============ Section C: yield exercise ============ */
+function secYield() {
+  let pf, pd, mu, sd, C, Cu, Co, pr;
+  do { pf = pick([180, 220, 260, 300, 340]); pd = Math.round(pf * pick([0.3, 0.35, 0.4, 0.6, 0.65]) / 5) * 5; mu = pick([40, 50, 60, 80]); sd = pick([8, 10, 12, 15]); C = pick([150, 180, 200]);
+    Cu = pf - pd; Co = pd; pr = Y.protection(mu, sd, Cu, Co); } while (Math.abs(pr.z) < 0.1);
+  const L = pr.L;
+  const zAlts = [L.floor, L.ceil, L.exact, L.interp].filter(z => z != null && isFinite(z));
+  const qs = [];
+  qs.push({ type: 'num', world: 'w3', topic: 'Cu & Co', link: 'w3-yield.html#l3', prompt: 'Critical ratio C<sub>u</sub>/(C<sub>u</sub> + C<sub>o</sub>) for the full-fare protection level?', answer: pr.ratio, abs: 0.005, alsoPct: true, dp: 3, solution: `<div class="formula">C<sub>u</sub> = P<sub>f</sub> − P<sub>d</sub> = ${pf} − ${pd} = ${Cu} (a full-fare customer turned away) · C<sub>o</sub> = P<sub>d</sub> = ${pd} (a protected seat left empty)<br>${Cu}/(${Cu} + ${Co}) = ${f3(pr.ratio)}</div>` });
+  qs.push({ type: 'num', world: 'w3', topic: 'Reading the z-table', link: 'w3-yield.html#l2', prompt: 'z from the normal table?', answer: pr.z, abs: 0.005, alts: zAlts, dp: 2, solution: `<div class="formula">Φ(z) = ${f3(pr.ratio)}${pr.ratio < 0.5 ? ` → look up 1 − p = ${f3(1 - pr.ratio)} and change sign` : ''} → z = ${f2(pr.z)}</div>` });
+  qs.push({ type: 'num', world: 'w3', topic: 'Protection level', link: 'w3-yield.html#l4', prompt: 'Protection level for full-fare seats S<sub>1</sub>?', answer: pr.S1, abs: 0.5, alts: pr.altInts, dp: 0, unit: 'seats', solution: `<div class="formula">S<sub>1</sub> = µ + zσ = ${mu} + ${f2(pr.z)} × ${sd} = ${f2(pr.raw)} → ${pr.S1}</div>` });
+  qs.push({ type: 'num', world: 'w3', topic: 'Protection level', link: 'w3-yield.html#l4', prompt: 'Booking limit for the discounted fare?', answer: C - pr.S1, abs: 0.5, alts: pr.altInts.map(x => C - x), dp: 0, unit: 'seats', solution: `<div class="formula">C − S<sub>1</sub> = ${C} − ${pr.S1} = ${C - pr.S1}</div>` });
+  const mNS = pick([8, 10, 12, 15]), sNS = pick([2, 3, 4]), cu2 = pick([60, 80, 100, 250, 300]), co2 = pick([150, 200, 400, 500]);
+  const ob = Y.overbookNormal(mNS, sNS, cu2, co2);
+  qs.push({ type: 'num', world: 'w3', topic: 'Overbooking', link: 'w3-yield.html#l8', prompt: `No-shows are normal with mean <b>${mNS}</b> and σ <b>${sNS}</b>. An empty seat costs <b>€${cu2}</b> of lost margin; a bumped passenger costs <b>€${co2}</b> net. How many seats to overbook?`, answer: ob.OB, abs: 0.5, alts: ob.alts.map(Math.round).concat(ob.alts), dp: 0, unit: 'seats',
+    solution: `<div class="formula">P(no-shows ≤ OB) = C<sub>u</sub>/(C<sub>u</sub> + C<sub>o</sub>) = ${cu2}/(${cu2} + ${co2}) = ${f3(ob.ratio)} → z = ${f2(ob.z)}<br>OB = ${mNS} + ${f2(ob.z)} × ${sNS} = ${f2(ob.raw)} → ${ob.OB}</div>` });
+  return { id: 'C', world: 'w3', title: 'Yield management', intro: `<p>A flight with <b>${C} seats</b>. Full fare <b>€${pf}</b>, discounted fare <b>€${pd}</b> (sold earlier, would sell out). Full-fare demand is normal with mean <b>${mu}</b> and σ <b>${sd}</b>. Use the course's normal table (closest entry).</p>`, qs };
+}
+
+/* ============ Section D: system physics exercise ============ */
+function secPhysics() {
+  let d, P, Ta, st, bi, m;
+  for (let g = 0; g < 200; g++) {
+    d = { shifts: pick([2, 3]), dem: pick([1500, 1800, 2000, 2400]), sc: pick([0.02, 0.04, 0.05]), ct: [pick([24, 26, 28]), pick([30, 32, 34]), pick([22, 25])], A: [pick([0.9, 0.95]), pick([0.85, 0.9]), pick([0.9, 0.95, 1])], co: pick([10, 15, 20]), n: pick([6, 8, 10]) };
+    Ta = d.shifts * 7.5 * 3600; P = Math.ceil(d.dem / (1 - d.sc) - 1e-9);
+    st = d.ct.map((c, i) => SP.capacity(Ta, d.A[i], c)); bi = 1;
+    m = SP.mbs(P, d.ct[bi], d.A[bi], d.co * 60, Ta);
+    if (Math.min(...st) > P * 1.05 && m.floor >= 2 && m.floor <= 60) break;
+  }
+  const qs = [];
+  qs.push({ type: 'num', world: 'w4', topic: 'Production required', link: 'w4-physics.html#l7', prompt: 'Daily production required p?', answer: P, abs: 1, alts: [d.dem / (1 - d.sc)], dp: 0, unit: 'pc/day', solution: `<div class="formula">p = ${f0(d.dem)}/(1 − ${d.sc}) = ${f2(d.dem / (1 - d.sc))} → ${f0(P)}</div>` });
+  const dec = Math.min(...st);
+  qs.push({ type: 'num', world: 'w4', topic: 'Decoupled line', link: 'w4-physics.html#l5', prompt: 'Daily capacity of the line, stations decoupled by stocks?', answer: dec, tol: 0.004, dp: 0, unit: 'pc/day', solution: `<div class="formula">T<sub>a</sub> = ${d.shifts} × 7.5 × 3600 = ${f0(Ta)} s · ${st.map((x, i) => `S${i + 1}: ${f0(Ta)} × ${d.A[i]} / ${d.ct[i]} = ${f0(x)}`).join(' · ')} → ${f0(dec)}</div>` });
+  const Ac = SP.prod(d.A), cap = SP.capacity(Ta, Ac, Math.max(...d.ct));
+  qs.push({ type: 'num', world: 'w4', topic: 'Coupled line', link: 'w4-physics.html#l5', prompt: 'Daily capacity if the stations were coupled (no stocks)?', answer: cap, tol: 0.004, dp: 0, unit: 'pc/day', solution: `<div class="formula">A = ${d.A.join(' × ')} = ${f3(Ac)} · C/T = ${Math.max(...d.ct)} s · ${f0(Ta)} × ${f3(Ac)} / ${Math.max(...d.ct)} = ${f0(cap)}</div>` });
+  qs.push({ type: 'num', world: 'w4', topic: 'Minimum batch size', link: 'w4-physics.html#l6', prompt: `Station 2 changes over in <b>${d.co} min</b> between variants. Maximum number of setups per day?`, answer: m.floor, abs: 0, alts: [m.round], dp: 0, unit: 'setups', solution: `<div class="formula">T<sub>p</sub> = ${f0(P)} × ${d.ct[1]}/${d.A[1]} = ${f0(SP.Tp(P, d.ct[1], d.A[1]))} s · X = (${f0(Ta)} − ${f0(SP.Tp(P, d.ct[1], d.A[1]))}) / ${d.co * 60} = ${f2(m.X)} → ${m.floor}</div>` });
+  qs.push({ type: 'num', world: 'w4', topic: 'Minimum batch size', link: 'w4-physics.html#l6', prompt: 'Minimum batch size at station 2?', answer: m.mbs, tol: 0.01, alts: [m.mbsRound], dp: 1, unit: 'pc', solution: `<div class="formula">MBS = p / X = ${f0(P)}/${m.floor} = ${f1(m.mbs)} pc</div>` });
+  const wip = pick([200, 300, 450, 600]), th = pick([50, 75, 100, 150]);
+  qs.push({ type: 'num', world: 'w4', topic: "Little's law", link: 'w4-physics.html#l2', prompt: `Elsewhere in the plant, WIP averages <b>${wip}</b> pieces and the area ships <b>${th}</b> pieces/day. Average throughput time?`, answer: wip / th, tol: 0.01, dp: 2, unit: 'days', solution: `<div class="formula">CT = WIP/TH = ${wip}/${th} = ${f2(wip / th)} days</div>` });
+  return { id: 'D', world: 'w4', title: 'System physics', intro: `<p>A line of three stations works <b>${d.shifts} shifts of 7.5 h</b>. Demand is <b>${f0(d.dem)} pc/day</b>; final inspection scraps <b>${pct(d.sc)}</b> of what is processed.</p><div class="tbl"><table><thead><tr><th></th><th>Station 1</th><th>Station 2</th><th>Station 3</th></tr></thead><tbody><tr><td>C/T</td>${d.ct.map(x => `<td>${x} s</td>`).join('')}</tr><tr><td>A</td>${d.A.map(x => `<td>${pct(x)}</td>`).join('')}</tr></tbody></table></div>`, qs };
+}
+
+/* ============ Section E: value stream exercise ============ */
+function secLean() {
+  let d, P, X, eP, eX, cap, tg, x;
+  for (let g = 0; g < 300; g++) {
+    d = { D: pick([1200, 1500, 1800, 2000, 2400]), n: pick([4, 5, 6, 8]), ded: pick([0.5, 0.6, 0.7, 0.8]), pct: pick([3, 4, 5]), pA: pick([0.8, 0.85, 0.9]), pco: pick([60, 90, 120]), xct: pick([18, 20, 22, 24]), xA: pick([0.9, 0.95]), xco: pick([30, 45, 60, 90]), cap: pick([1.5, 2, 2.5]) };
+    P = { ct: d.pct, A: d.pA, D: d.D, n: d.n, co: d.pco, Ta: 900, ded: d.ded }; X = { ct: d.xct, A: d.xA, D: d.D, n: d.n, co: d.xco, Ta: 900 };
+    eP = LN.epe(P); eX = LN.epe(X);
+    if (eP.free > 20 && eX.free > 20 && eP.epe > 0.3 && eP.epe < 6 && eX.epe > 0.5 && eX.epe < 8 && d.xct < 54000 / d.D) {
+      cap = Math.round(d.cap * d.D / 100) * 100; tg = cap / (2 * d.D); x = LN.maxCO(X, tg);
+      if (tg < eX.epe * 0.9 && x >= 3) break;
+    }
+  }
+  const qs = [];
+  qs.push({ type: 'num', world: 'w5', topic: 'Takt time', link: 'w5-lean.html#l5', prompt: 'Takt time of the assembly cell (fully dedicated)?', answer: 54000 / d.D, tol: 0.003, dp: 1, unit: 's/pc', solution: `<div class="formula">T<sub>a</sub> = 2 × (480 − 30) = 900 min · TT = 900 × 60 / ${f0(d.D)} = ${f1(54000 / d.D)} s</div>` });
+  qs.push({ type: 'num', world: 'w5', topic: 'EPE', link: 'w5-lean.html#l4', prompt: 'EPE of the press?', answer: eP.epe, abs: 0.006, dp: 2, unit: 'days', solution: `<div class="formula">T<sub>a</sub> = 900 × ${d.ded} = ${f0(eP.ta)} · T<sub>p</sub> = (${d.pct}/${d.pA}) × ${f0(d.D)}/60 = ${f1(eP.tp)} · T<sub>s</sub> = ${d.n} × ${d.pco} = ${eP.ts}<br>EPE ≥ ${eP.ts}/(${f0(eP.ta)} − ${f1(eP.tp)}) = ${f2(eP.epe)}</div>` });
+  qs.push({ type: 'num', world: 'w5', topic: 'EPE', link: 'w5-lean.html#l4', prompt: 'EPE of the assembly cell?', answer: eX.epe, abs: 0.006, dp: 2, unit: 'days', solution: `<div class="formula">T<sub>p</sub> = (${d.xct}/${d.xA}) × ${f0(d.D)}/60 = ${f1(eX.tp)} · T<sub>s</sub> = ${d.n} × ${d.xco} = ${eX.ts} · EPE ≥ ${eX.ts}/(900 − ${f1(eX.tp)}) = ${f2(eX.epe)}</div>` });
+  qs.push({ type: 'num', world: 'w5', topic: 'EPE', link: 'w5-lean.html#l4', prompt: 'EPE of the company (volume and mix)?', answer: Math.max(eP.epe, eX.epe), abs: 0.006, dp: 2, unit: 'days', solution: `<div class="formula">The worst stage: max(${f2(eP.epe)}, ${f2(eX.epe)}) = ${f2(Math.max(eP.epe, eX.epe))}</div>` });
+  qs.push({ type: 'num', world: 'w5', topic: 'Supermarket sizing', link: 'w5-lean.html#l6', prompt: 'Internal supermarket downstream of the press, sized on its current EPE?', answer: LN.smInt(eP.epe, d.D), tol: 0.008, dp: 0, unit: 'pc', solution: `<div class="formula">1.5 × ${f2(eP.epe)} × ${f0(d.D)} = ${f0(LN.smInt(eP.epe, d.D))} pc</div>` });
+  qs.push({ type: 'num', world: 'w5', topic: 'SMED', link: 'w5-lean.html#l5', prompt: `The finished goods supermarket after the cell may hold at most <b>${f0(cap)} pc</b>. Maximum changeover time at the cell?`, answer: x, abs: 0.006, dp: 2, unit: 'min/setup', solution: `<div class="formula">External: 2 × EPE × D ≤ ${f0(cap)} → EPE target = ${f2(tg)}<br>x ≤ ${f2(tg)} × (900 − ${f1(eX.tp)}) / ${d.n} = ${f2(x)} min (from ${d.xco})</div>` });
+  return { id: 'E', world: 'w5', title: 'Value stream mapping', intro: `<p>A product family of <b>${d.n} variants</b>, demand <b>${f0(d.D)} pc/day</b>, two 8-hour shifts with a 30-minute break each. A press shared with other families (dedicated <b>${pct(d.ded)}</b>: C/T ${d.pct} s, C/O ${d.pco} min, A ${pct(d.pA)}) feeds an assembly cell fully dedicated to the family (C/T ${d.xct} s, C/O ${d.xco} min, A ${pct(d.xA)}).</p>`, qs };
+}
+
+/* ============ exam engine ============ */
+let exam = null, timer = null;
+function grade(q) {
+  if (q.type === 'mcq') return q.pick != null && q.options[q.pick].ok;
+  let v = OG.parseNum(q.input); if (isNaN(v)) return false;
+  const raw = String(q.input).trim().replace(/\s/g, '');
+  if (Math.abs(q.answer) >= 1000 && /^-?\d{1,3}[.,]\d{3}$/.test(raw)) v = Number(raw.replace(/[.,]/, ''));
+  const near = a => Math.abs(v - a) <= (q.abs != null ? q.abs : Math.abs(a) * (q.tol ?? 0.01) + 1e-9);
+  return near(q.answer) || (q.alsoPct && near(q.answer * 100) && Math.abs(q.answer) <= 1) || (q.alts || []).some(near);
+}
+function home() {
+  clearInterval(timer); exam = null; window.onbeforeunload = null; stage.innerHTML = '';
+  const d = OG.load(), hist = (d.boss && d.boss.hist) || [];
+  stage.append(el('p', { class: 'intro muted', html: 'One exercise per module, as in the course exercise sets: strategy theory, then a queueing, a yield management, a system physics and a value stream exercise. All numbers are new every time. <b>No hints and no feedback</b> until you submit; then you get the grade, every worked solution and the topics to review. The formula sheet (with the L<sub>q</sub> and normal tables) opens in a new tab.' }));
+  const opt = (title, mins, txt) => el('div', { class: 'panel stack' }, el('h3', null, title), el('p', { class: 'small muted' }, txt), el('button', { class: 'btn primary', onclick: () => start(mins) }, 'Start'));
+  stage.append(el('div', { class: 'setup' }, opt('Exam conditions', 90, '27 questions, 90 minutes. The exam submits itself when time runs out.'), opt('Sprint', 45, 'Same exam, 45 minutes: practise speed.'), opt('Untimed', 0, 'No clock. Take your time and use the formula sheet.')));
+  if (hist.length) {
+    const best = Math.max(...hist.map(h => h.g));
+    stage.append(el('div', { class: 'panel hist', style: 'margin-top:18px' }, el('h3', null, 'Your attempts'), el('p', { class: 'small' }, `Best grade: ${best}/30 · attempts: ${hist.length}`),
+      el('ul', null, ...hist.slice(-6).reverse().map(h => el('li', null, `${new Date(h.t).toLocaleDateString()} · ${h.g}/30 · ${h.s}/${h.m} correct · ${h.mode}`)))));
+  }
+}
+function start(mins) {
+  const secs = [secStrategy(), secQueue(), secYield(), secPhysics(), secLean()];
+  exam = { secs, mins, t0: Date.now(), done: false };
+  window.onbeforeunload = e => { if (exam && !exam.done) { e.preventDefault(); e.returnValue = ''; } };
+  stage.innerHTML = '';
+  const clock = el('span', { class: 'clock' }), prog = el('span', { class: 'small mono' });
+  const submit = el('button', { class: 'btn primary', onclick: () => { const open = exam.secs.flatMap(s => s.qs).filter(q => q.type === 'mcq' ? q.pick == null : !String(q.input || '').trim()).length; if (!open || confirm(`${open} question${open === 1 ? '' : 's'} still blank. Submit anyway?`)) finish(); } }, 'Submit exam');
+  const bar = el('div', { class: 'exbar' }, el('div', { class: 'row' }, clock, prog), submit);
+  stage.append(bar);
+  let n = 0;
+  const updProg = () => { const all = exam.secs.flatMap(s => s.qs); prog.textContent = `${all.filter(q => q.type === 'mcq' ? q.pick != null : String(q.input || '').trim()).length} / ${all.length} answered`; };
+  secs.forEach(S => {
+    const sec = el('section', { class: 'sec', style: '--wc:' + WC[S.world] }, el('h2', null, `${S.id}. ${S.title}`, el('small', null, WN[S.world] + ' · ' + S.qs.length + ' questions')), el('div', { class: 'case', html: S.intro }));
+    S.qs.forEach(q => {
+      n++; q.n = n;
+      const box = el('div', { class: 'q' }, el('div', { class: 'qn' }, 'Question ' + n), el('div', { class: 'prompt', html: q.prompt }));
+      if (q.type === 'mcq') {
+        const list = el('div', { class: 'mc' });
+        q.options.forEach((o, i) => list.append(el('button', { type: 'button', onclick: e => { if (exam.done) return; q.pick = i; list.querySelectorAll('button').forEach(b => b.classList.remove('pick')); e.currentTarget.classList.add('pick'); updProg(); } }, o.t)));
+        box.append(list);
+      } else {
+        const inp = el('input', { inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Answer to question ' + n });
+        inp.oninput = () => { q.input = inp.value; updProg(); };
+        box.append(el('div', { class: 'ask' }, inp, q.unit ? el('span', { class: 'unit' }, q.unit) : null));
+      }
+      q.box = box; sec.append(box);
+    });
+    stage.append(sec);
+  });
+  stage.append(el('div', { class: 'row', style: 'margin:20px 0' }, el('button', { class: 'btn primary', onclick: () => submit.click() }, 'Submit exam')));
+  updProg();
+  const tick = () => {
+    if (!mins) { clock.textContent = 'Untimed · ' + Math.floor((Date.now() - exam.t0) / 60000) + ' min'; return; }
+    const left = Math.max(0, mins * 60 - (Date.now() - exam.t0) / 1000), m = Math.floor(left / 60), s = Math.floor(left % 60);
+    clock.textContent = `${m}:${String(s).padStart(2, '0')}`; clock.classList.toggle('low', left < 300);
+    if (left <= 0) finish(true);
+  };
+  tick(); timer = setInterval(tick, 1000);
+  window.scrollTo({ top: 0 });
+}
+function finish(timeout) {
+  if (!exam || exam.done) return; exam.done = true; clearInterval(timer); window.onbeforeunload = null;
+  const all = exam.secs.flatMap(s => s.qs); let score = 0; const miss = {};
+  all.forEach(q => {
+    q.ok = grade(q); if (q.ok) score++; else { const k = q.world + '|' + q.topic; (miss[k] = miss[k] || { world: q.world, topic: q.topic, link: q.link, n: 0 }).n++; OG.logMiss(q.world, q.topic); }
+    const head = q.box.querySelector('.qn'); head.append(el('span', { class: 'res ' + (q.ok ? 'ok' : 'no') }, q.ok ? '✓ correct' : '✗ ' + (q.type === 'mcq' ? (q.pick == null ? 'blank' : 'wrong') : (String(q.input || '').trim() ? 'wrong' : 'blank'))));
+    if (q.type === 'mcq') q.box.querySelectorAll('.mc button').forEach((b, i) => { b.disabled = true; if (q.options[i].ok) b.classList.add('ok'); else if (i === q.pick) b.classList.add('no'); });
+    else { const inp = q.box.querySelector('input'); inp.disabled = true; inp.className = q.ok ? 'ok' : 'no'; if (!q.ok) q.box.append(el('div', { class: 'msg no', html: `<b>Answer: ${fmt(q.answer, q.dp ?? 2)}${q.unit ? ' ' + q.unit : ''}</b>` })); }
+    q.box.append(el('details', { class: 'sol', open: !q.ok }, el('summary', { class: 'eyebrow', style: 'cursor:pointer' }, 'Worked solution'), el('div', { html: q.solution + `<p class="small"><a href="${q.link}">Practise this in ${WN[q.world]} →</a></p>` })));
+  });
+  const max = all.length, g = Math.round(30 * score / max), mins = Math.round((Date.now() - exam.t0) / 60000);
+  const d = OG.load(); d.boss = d.boss || { hist: [] }; d.boss.hist = (d.boss.hist || []).concat([{ t: Date.now(), g, s: score, m: max, mode: exam.mins ? exam.mins + ' min' : 'untimed' }]).slice(-30); d.boss.best = Math.max(d.boss.best || 0, g); OG.save();
+  const rep = el('section', { class: 'panel stack', style: 'margin-bottom:18px' },
+    el('div', { class: 'grade' }, el('div', null, el('div', { class: 'big' }, g + '/30'), el('div', { class: 'small muted' }, g >= 18 ? 'Pass' : 'Below 18: not yet')), el('div', { class: 'small' }, `${score} of ${max} correct · ${mins} min${timeout ? ' · time ran out' : ''}`, el('br'), 'The grade is score × 30, rounded. It is the game\'s scale, not the course\'s.')),
+    el('div', { class: 'stack' }, ...exam.secs.map(S => { const ok = S.qs.filter(q => q.ok).length; return el('div', { class: 'secrow', style: '--wc:' + WC[S.world] }, el('span', null, `${S.id}. ${S.title}`), el('span', { class: 'mono small' }, `${ok}/${S.qs.length}`), el('div', { class: 'meterbar' }, el('i', { style: `width:${100 * ok / S.qs.length}%` }))); })),
+    el('div', null, el('h3', null, 'Topics to review'), Object.keys(miss).length ? el('ul', { class: 'review' }, ...Object.values(miss).sort((a, b) => b.n - a.n).map(m => el('li', null, el('a', { href: m.link }, m.topic), ` · ${WN[m.world]}${m.n > 1 ? ' · ' + m.n + ' misses' : ''}`))) : el('p', { class: 'small' }, 'Nothing: clean sheet.'), el('p', { class: 'small muted' }, 'These topics are also added to "Topics to review" on the hub.')),
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', onclick: () => start(exam.mins) }, 'New exam, same mode'), el('button', { class: 'btn', onclick: home }, 'Back to the setup')));
+  const bar = stage.querySelector('.exbar'); bar.remove();
+  stage.prepend(rep); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+home();
+</script>
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>World 2 · Queue Management</title>
+<meta name="description" content="Queue Management world of the Ops Course Game: concept map, eight levels (queue anatomy, Poisson and exponential arrivals, M/M/1, M/M/c and sizing, networks and node balancing, priorities, Verdi and Speed cases) and a live queue simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="shared/core.css">
+<style>
+:root{--accent:var(--w2)}
+.intro{max-width:70ch;margin-bottom:18px}
+.done-banner{border:2px solid var(--good);border-radius:8px;padding:14px 16px;background:var(--card);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-top:18px}
+.done-banner .stars{font-size:1.3rem}
+.case{border-left:4px solid var(--accent);padding:10px 14px;background:var(--card);border-radius:0 6px 6px 0;font-size:.93rem}
+.case p+p{margin-top:8px}
+details.lqt{font-size:.85rem}
+details.lqt summary{cursor:pointer;color:var(--accent);font-weight:600}
+details.lqt table{margin-top:8px;max-width:560px}
+.labctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;align-items:end}
+.sim svg{display:block;width:100%;height:auto}
+.sim .lane{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.sim .srv{fill:var(--card);stroke:var(--ink);stroke-width:1.4}
+.sim .srv.busy{fill:var(--soft)}
+.sim text{font:11px var(--f-mono);fill:var(--muted)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cmp div{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--card)}
+.cmp b{font-family:var(--f-mono);font-size:1.15rem;font-weight:500;display:block}
+.cmp small{font-size:.74rem;color:var(--muted)}
+.netmap svg{display:block;width:100%;min-width:620px;height:auto}
+.netmap{overflow-x:auto}
+.netmap text{font:12px var(--f-body);fill:var(--ink)}
+.netmap .box{fill:var(--card);stroke:var(--ink);stroke-width:1.3}
+.netmap .fl{stroke:var(--muted);stroke-width:1.5;fill:none;marker-end:url(#arr)}
+.netmap .lbl{font:11px var(--f-mono);fill:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="stack" style="gap:4px">
+      <a class="back" href="index.html">← All worlds</a>
+      <div class="eyebrow">World 2</div>
+      <h1>Queue Management</h1>
+    </div>
+    <div class="tools">
+      <span class="pill" id="starPill">★ 0</span>
+      <button class="btn small ghost" id="theme" type="button">Dark mode</button>
+    </div>
+  </header>
+  <p class="intro muted">Queue Management parts 1–2, the formula sheet and exercises EX1–EX4. Every formula is the one on the course sheet, with ρ = λ/µ (so M/M/c needs ρ &lt; c). For M/M/c the course reads L<sub>q</sub> from the table: the game accepts the table value, an interpolated value or the exact formula. Keep a calculator ready.</p>
+  <nav class="lvnav" id="nav" aria-label="Levels"></nav>
+  <main id="stage"></main>
+</div>
+<script src="shared/core.js"></script>
+<script src="shared/queue.js"></script>
+<script>
+const W = 'w2';
+const { el, rnd, pick, shuffle, fmt, pct } = OG;
+OG.themeButton(document.getElementById('theme'));
+const f2 = n => fmt(n, 2), f3 = n => fmt(n, 3), f1 = n => fmt(n, 1);
+
+/* =================== CONCEPT MAP =================== */
+const NODES = [
+  { id: 'hub', x: 500, y: 300, w: 170, hub: true, label: ['Queueing', 'system'], info: {
+    def: 'One or more "customers" waiting to be served by one or more "servers": people at a bank counter, pieces in front of a lathe, containers waiting for a crane. Parts: calling population, arrival process, service process, queue configuration, queue discipline.',
+    when: 'Sizing resources, finding bottlenecks, estimating waiting and throughput time, choosing configuration and priorities.',
+    trap: 'Queues are a result, a symptom: of an imbalance between demand rate and service rate.' } },
+  { id: 'why', x: 150, y: 50, w: 190, label: ['Why queues form'], info: {
+    def: '<b>Structural imbalance</b>: average arrival rate ≥ average service rate (λ ≥ µ·c), the queue grows forever. <b>Incidental imbalance</b>: variability and uncertainty, so a queue forms even if λ &lt; µ.',
+    formula: 'Structural condition for a stable system: λ &lt; c·µ (ρ = λ/µ &lt; c).',
+    trap: 'In a perfectly constant world waiting vs utilisation is a rectangle (zero until 100%). With variability you get waiting <i>and</i> idle servers over the same period.' } },
+  { id: 'beh', x: 150, y: 130, w: 190, label: ['Customer behaviours'], info: {
+    def: '<b>Rejecting</b>: the system refuses a customer who does not meet requirements. <b>Balking</b>: does not join because the queue is too long. <b>Reneging</b>: leaves the queue before being served. <b>Jockeying</b>: tries to beat the rules, e.g. switching queues.',
+    trap: 'Queueing theory assumes none of these (no balking, reneging, jockeying). If they matter, simulate.' } },
+  { id: 'arr', x: 150, y: 215, w: 190, label: ['Arrivals: Poisson', '& exponential'], info: {
+    def: 'Interarrival times are negative exponential with rate λ; the number of arrivals in time t is then Poisson.',
+    formula: 'F(t) = 1 − e<sup>−λt</sup> (prob. next arrival within t). P(n in t) = (λt)<sup>n</sup> e<sup>−λt</sup> / n!  · mean = variance = λt.',
+    trap: 'Convert t to the unit of λ (5 minutes with λ per hour → t = 0.083 h).' } },
+  { id: 'cfg', x: 150, y: 300, w: 190, label: ['Queue configuration'], info: {
+    def: 'Single queue · multiple queue · take a number · infinite servers. Capacity: limited or unlimited.',
+    formula: 'Single queue: FCFS guaranteed, minimises average wait, less reneging. Multiple: lets you diversify service, customer picks server, less balking, but longer average wait with the same servers.',
+    when: 'High customisation → multiple queues. High variability and unpredictability of service times → single queue.',
+    trap: 'c separate queues are modelled as c M/M/1 with λ/c each, and they are worse than one M/M/c.' } },
+  { id: 'disc', x: 150, y: 385, w: 190, label: ['Discipline & priority'], info: {
+    def: 'Static (order does not change, e.g. FCFS) or dynamic. Priority classes in M/M/1: <b>pre-emptive</b> (class 1 interrupts class 2 in service) or <b>non pre-emptive</b> (class 1 waits for the current service to end).',
+    formula: 'Pre-emptive: E(S1) = (1/µ)/(1−ρ1); E(S2) = (1/µ)/[(1−ρ1)(1−ρ1−ρ2)].<br>Non pre-emptive: E(S1) = [(1+ρ2)/µ]/(1−ρ1); E(S2) = [(1−ρ1(1−ρ1−ρ2))/µ]/[(1−ρ1)(1−ρ1−ρ2)].',
+    trap: 'Priorities do not change the average throughput time of the system; they redistribute it between classes.' } },
+  { id: 'kend', x: 150, y: 470, w: 190, label: ['Kendall notation', '& tools'], info: {
+    def: 'A/B/c/K/m/Z: arrivals / service / servers / capacity / population / discipline. M = negative exponential (Markovian), G = general. Defaults: infinite K and m, FIFO.',
+    formula: 'Tools, by increasing precision: deterministic analysis → queueing theory → simulation.',
+    trap: 'Queueing theory assumes a stationary process: split the day into time slots with different λ.' } },
+  { id: 'mm1', x: 850, y: 60, w: 170, label: ['M/M/1'], info: {
+    formula: 'P0 = 1−ρ · Pn = P0ρ<sup>n</sup> · P(n≥k) = ρ<sup>k</sup><br>Ls = λ/(µ−λ) · Lq = ρλ/(µ−λ)<br>Ws = 1/(µ−λ) · Wq = ρ/(µ−λ)<br>Lb = λ/(µ−λ) · Wb = 1/(µ−λ)',
+    when: 'One server, one queue. Also each of c separate queues (with λ/c).',
+    trap: 'Idle time of the server = (1−ρ)·60 min/h. P(n&lt;k) is about customers in the <i>system</i>: "fewer than 6 in line" = n &lt; 7.' } },
+  { id: 'mmc', x: 850, y: 145, w: 170, label: ['M/M/c'], info: {
+    formula: 'Lq from the table (λ/µ, c) · Ls = Lq + ρ · Wq = Lq/λ · Ws = Lq/λ + 1/µ<br>P0 = 1/[Σ<sub>i&lt;c</sub> ρ<sup>i</sup>/i! + ρ<sup>c</sup>/(c!(1−ρ/c))] · P(n≥c) = ρ<sup>c</sup>µc P0 /(c!(µc−λ)) · Lb = Lq/P(n≥c)',
+    when: 'One queue, c identical servers, the first free server takes the next customer.',
+    trap: 'One M/M/c is more efficient than c M/M/1. Between table rows the course either rounds to the nearest row or interpolates linearly.' } },
+  { id: 'mg1', x: 850, y: 230, w: 170, label: ['M/G/1 · M/G/∞', 'limited queue'], info: {
+    formula: 'M/G/1: Lq = (ρ² + λ²V(t))/(2(1−ρ)), Ls = Lq + ρ. M/G/∞ (self service): Pn = e<sup>−ρ</sup>ρ<sup>n</sup>/n!, Ls = ρ, Ws = 1/µ. M/M/1 limited (N): P0 = (1−ρ)/(1−ρ<sup>N+1</sup>), Pn = P0ρ<sup>n</sup>, Ws = Lq/(λ(1−PN)) + 1/µ.',
+    when: 'M/G/1: service time not exponential (variance known). Limited queue: estimate customers lost because the waiting area is full (lost = λ·PN).',
+    trap: 'In M/G/1, lowering the service-time variance cuts the queue even at the same utilisation.' } },
+  { id: 'net', x: 850, y: 315, w: 170, label: ['Networks &', 'node balancing'], info: {
+    def: 'A complex system is a network of simple queueing systems. For each node, everything that enters leaves: inputs = outputs, nothing is created or destroyed.',
+    formula: 'Write one balance per node, solve from the known output backwards (e.g. 300 + 0.15X + 0.075X = X).',
+    trap: 'Check from which point of view a percentage is given: of the input, or of what a stage processes.' } },
+  { id: 'occ', x: 850, y: 400, w: 170, label: ['Paths & occurrences'], info: {
+    def: 'Each customer type follows a path. Occurrence = path flow / total input. Expected throughput time = Σ occurrence × path time.',
+    formula: 'Adjusted occurrence = occurrence / Σ occurrences of non-scrap paths (when the question excludes scraps).',
+    trap: 'The expected throughput time describes an "average" customer, not any specific one.' } },
+  { id: 'size', x: 850, y: 485, w: 170, label: ['Sizing & levers'], info: {
+    def: 'Size for an average wait (banks, restaurants), for a maximum wait (emergency services: P(wait &gt; 5 min) &lt; 5%), or for the minimum total cost.',
+    formula: 'min c·(server cost) + Lq·(waiting cost) · or · find the smallest c with Ws &lt; target.',
+    trap: 'Wq grows non-linearly with utilisation: 9 → 10 counters (+11%) cut throughput time by 60% in the bank example. Levers: offer side, demand side, psychology of waiting.' } },
+  { id: 'psy', x: 500, y: 510, w: 200, label: ['Psychology of waiting'], info: {
+    def: 'Satisfaction = perception − expectation. First impression counts. Unoccupied, pre-process, anxious, unfair and solo waits feel longer; valuable services are worth waiting for.',
+    when: 'Open questions on how to improve a service without adding servers.' } },
+  { id: 'var', x: 500, y: 95, w: 200, label: ['Utilisation &', 'variability'], info: {
+    def: 'To shorten a queue you can lower utilisation (add resources) or lower variability (booking systems, standard work): two ways to the same target.',
+    formula: 'utilisation = λ/(c·µ)',
+    trap: 'Even at about 60% utilisation there is waiting.' } },
+];
+const EDGES = NODES.filter(n => n.id !== 'hub').map(n => ['hub', n.id]).concat([['mm1', 'mmc'], ['net', 'occ'], ['arr', 'mm1']]);
+
+/* =================== LEVELS =================== */
+const LEVELS = [
+  { id: 'map', short: 'Map', title: 'Concept map', build: buildMap },
+  { id: 'l1', short: 'L1', title: 'Anatomy of a queue', build: buildL1 },
+  { id: 'l2', short: 'L2', title: 'Arrivals: Poisson and exponential', build: buildL2 },
+  { id: 'l3', short: 'L3', title: 'M/M/1', build: buildL3 },
+  { id: 'l4', short: 'L4', title: 'M/M/c and sizing the system', build: buildL4 },
+  { id: 'l5', short: 'L5', title: 'Networks and node balancing', build: buildL5 },
+  { id: 'l6', short: 'L6', title: 'Paths, occurrences and priorities', build: buildL6 },
+  { id: 'l7', short: 'L7', title: 'Case: Verdi Spa', build: buildL7 },
+  { id: 'l8', short: 'L8', title: 'Case: Speed Spa', build: buildL8 },
+  { id: 'lab', short: 'Lab', title: 'What-if lab: live queue simulator', build: buildLab },
+];
+const nav = document.getElementById('nav'), stage = document.getElementById('stage');
+let current = 'map', labTimer = null;
+function refreshNav() {
+  const ws = OG.worldState(W); nav.innerHTML = '';
+  LEVELS.forEach(L => { const d = ws.levels[L.id]; nav.append(el('button', { type: 'button', class: (L.id === current ? 'on ' : '') + (d ? 'done' : ''), onclick: () => go(L.id) }, L.short + (d ? ' ' + '★'.repeat(d.stars) : ''))); });
+  document.getElementById('starPill').textContent = '★ ' + Object.values(ws.levels).reduce((s, x) => s + x.stars, 0) + ' / 24';
+}
+function go(id, fresh) {
+  if (labTimer) { cancelAnimationFrame(labTimer); labTimer = null; }
+  current = id; const L = LEVELS.find(x => x.id === id);
+  stage.innerHTML = ''; refreshNav();
+  const panel = el('section', { class: 'panel stack' }); const done = OG.worldState(W).levels[id];
+  panel.append(el('div', { class: 'lvhead' }, el('h2', null, (/^L\d/.test(L.short) ? 'Level ' + L.short.slice(1) + ' · ' : '') + L.title), done ? el('span', { class: 'stars' }, '★'.repeat(done.stars) + '☆'.repeat(3 - done.stars)) : null));
+  stage.append(panel); L.build(panel, !!done || !!fresh);
+  window.scrollTo({ top: 0, behavior: 'smooth' }); try { history.replaceState(null, '', '#' + id); } catch (e) {}
+}
+function level(id, panel) {
+  return new OG.Level(W, id, ({ score, max, stars }) => {
+    refreshNav(); const idx = LEVELS.findIndex(x => x.id === id); const next = LEVELS[idx + 1];
+    panel.append(el('div', { class: 'done-banner' },
+      el('div', null, el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), el('span', { class: 'small muted' }, `Level score ${score} / ${max}. 2 points for right first time, 1 after a hint.`)),
+      el('div', { class: 'row' }, el('button', { class: 'btn small', onclick: () => go(id, true) }, 'Replay (new numbers)'), next ? el('button', { class: 'btn small primary', onclick: () => go(next.id) }, 'Next: ' + next.title + ' →') : el('a', { class: 'btn small primary', href: 'index.html' }, 'Back to the worlds'))));
+  });
+}
+function caseBox(p, html) { p.append(el('div', { class: 'case', html })); }
+/* collapsible excerpt of the course Lq table around ratio r */
+function lqTableBox(p, r, cs) {
+  const rows = Q.ROWS.filter(x => Math.abs(x - r) <= (r < 1 ? 0.11 : 0.21));
+  const head = cs.map(c => `<th>c=${c}</th>`).join('');
+  const body = rows.map(x => `<tr><td>${fmt(x, 2)}</td>${cs.map(c => { const v = Q.tab(x, c); return `<td>${v == null ? '—' : f3(v)}</td>`; }).join('')}</tr>`).join('');
+  p.append(el('details', { class: 'lqt' }, el('summary', null, 'Course Lq table (excerpt around λ/µ = ' + f3(r) + ')'), el('div', { class: 'tbl' }, el('table', { html: `<thead><tr><th>λ/µ</th>${head}</tr></thead><tbody>${body}</tbody>` }))));
+}
+/* acceptable alternatives for any M/M/c-derived number: nearest row, interpolation, exact */
+function mmcAll(lam, mu, c) { return { row: Q.mmc(lam, mu, c, 'row'), interp: Q.mmc(lam, mu, c, 'interp'), exact: Q.mmc(lam, mu, c, 'exact') }; }
+
+/* ---------- Map ---------- */
+function buildMap(p) {
+  p.append(el('p', { class: 'muted small' }, 'Click every box: definition, formula, when to use it, exam trap. Opened boxes turn green.'));
+  const mapBox = el('div', { class: 'cmap' });
+  const info = el('div', { class: 'panel cinfo', 'aria-live': 'polite' }, el('p', { class: 'muted' }, 'Pick a concept on the map.'));
+  const cnt = el('p', { class: 'small mono muted' });
+  p.append(mapBox, info, el('div', { class: 'row', style: 'justify-content:space-between' }, cnt, el('button', { class: 'btn primary', onclick: () => go('l1') }, 'Start Level 1 →')));
+  mapBox.addEventListener('click', () => { if (matchMedia('(max-width:820px)').matches) info.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+  OG.conceptMap(mapBox, { world: W, nodes: NODES, edges: EDGES, width: 1000, height: 560, infoEl: info, onSeen: (n, t) => { cnt.textContent = `${n} / ${t} concepts opened`; } });
+}
+
+/* ---------- L1 ---------- */
+function buildL1(p) {
+  const L = level('l1', p);
+  OG.sorter(L, p, { topic: 'Customer behaviours', prompt: 'Name the customer behaviour.', buckets: [{ id: 'rej', name: 'Rejecting' }, { id: 'bal', name: 'Balking' }, { id: 'ren', name: 'Reneging' }, { id: 'joc', name: 'Jockeying' }],
+    items: [{ t: 'A patient without referral is sent home by the reception', b: 'rej' }, { t: 'You see 30 people at the post office and turn around', b: 'bal' }, { t: 'After 15 minutes in line you give up and leave', b: 'ren' }, { t: 'You hop to the supermarket checkout that looks faster', b: 'joc' }, { t: 'A club bouncer refuses entry to someone in trainers', b: 'rej' }, { t: 'A caller on hold hangs up', b: 'ren' }] });
+  OG.mcq(L, p, { topic: 'Why queues form', prompt: 'A single bank counter: on average 10 customers/hour arrive (one every 6 minutes) and the clerk serves 12/hour (one every 5 minutes). Will a queue form?',
+    options: [{ t: 'Yes, sometimes: arrivals and service times vary, so there is an incidental imbalance even though λ < µ.', ok: true, why: 'Variability creates queues and idle time over the same period.' },
+      { t: 'No, the clerk is faster than the arrivals.', why: 'That would be true only in a perfectly constant world.' },
+      { t: 'Yes, and it grows without limit.', why: 'That is the structural case (λ ≥ µ), e.g. 12 arrivals vs 10 served per hour.' }] });
+  OG.mcq(L, p, { topic: 'Kendall notation', prompt: 'What does <b>M/M/1/3</b> describe?',
+    options: [{ t: 'Exponential interarrivals, exponential service, 1 server, at most 3 customers in the system', ok: true }, { t: 'Poisson service, 1 queue, 3 servers', why: 'The third symbol is the number of servers (1); the fourth is the capacity.' }, { t: 'A system with 3 priority classes', why: 'Kendall has no priority symbol; Z is the discipline.' }] });
+  OG.sorter(L, p, { topic: 'Queue configuration', prompt: 'Single queue or multiple queues? Sort the arguments.', buckets: [{ id: 's', name: 'Favours a single queue' }, { id: 'm', name: 'Favours multiple queues' }],
+    items: [{ t: 'Guarantees first come, first served', b: 's' }, { t: 'Minimises the average waiting time', b: 's' }, { t: 'Service times are highly variable and unpredictable', b: 's' }, { t: 'Less reneging', b: 's' },
+      { t: 'Service is customised by server', b: 'm' }, { t: 'Customers can pick the server they like', b: 'm' }, { t: 'Less balking (lines look short)', b: 'm' }] });
+  OG.sorter(L, p, { topic: 'Analysis tools', prompt: 'Which analysis tool has this property?', buckets: [{ id: 'd', name: 'Deterministic analysis' }, { id: 'q', name: 'Queueing theory' }, { id: 's', name: 'Simulation' }],
+    items: [{ t: 'Simple and intuitive, but sees a queue as ON/OFF', b: 'd' }, { t: 'Ignores variability of arrivals and service', b: 'd' }, { t: 'Gives Wq, Lq, Pn analytically but no transient', b: 'q' }, { t: 'Becomes intractable for complex networks', b: 'q' }, { t: 'Captures transients and balking/reneging, but is time consuming', b: 's' }, { t: 'Needs skills to design and analyse', b: 's' }] });
+}
+
+/* ---------- L2 ---------- */
+function buildL2(p, fresh) {
+  const L = level('l2', p);
+  const ia = fresh ? pick([1.5, 2, 2.4, 3, 4, 5]) : 2.4, t = fresh ? pick([2, 3, 4, 5, 6]) : 5;
+  const ans1 = Q.expCdf(1 / ia, t);
+  OG.numQ(L, p, { topic: 'Exponential arrivals', prompt: `Patients reach a doctor with an average interarrival time of <b>${f1(ia)} minutes</b> (exponential). One patient just arrived. Probability that the next one arrives within <b>${t} minutes</b>?`, answer: ans1, tol: .01, dp: 4, alsoPct: true,
+    hint: 'λ = 1 / mean interarrival time; F(t) = 1 − e<sup>−λt</sup>.', solution: `<div class="formula">λ = 1/${f1(ia)} = ${fmt(1 / ia, 4)} arrivals/min<br>F(${t}) = 1 − e<sup>−${fmt(1 / ia, 4)}×${t}</sup> = ${fmt(ans1, 4)}</div>` });
+  const lam = fresh ? pick([6, 9, 12, 15, 18, 24]) : 12, n = fresh ? rnd(4, 12) : 10;
+  const pa = Q.poisson(lam, 1, n);
+  caseBox(p, `<p>Calls reach a telephone exchange at <b>${lam} calls per hour</b> (Poisson).</p>`);
+  OG.numQ(L, p, { topic: 'Poisson arrivals', prompt: `Probability of exactly <b>${n}</b> calls in the next hour?`, answer: pa, tol: .015, dp: 4, alsoPct: true,
+    hint: 'P(n in t) = (λt)<sup>n</sup> e<sup>−λt</sup> / n!, with t = 1 hour.', solution: `<div class="formula">P(${n}) = ${lam}<sup>${n}</sup> e<sup>−${lam}</sup> / ${n}! = ${fmt(pa, 4)}</div>` + (!fresh ? '<p class="small muted">Note: the lesson slide prints 0.148 for this example; the formula gives 0.105.</p>' : '') });
+  const m0 = fresh ? pick([3, 4, 5, 6, 10]) : 5, p0 = Q.poisson(lam, m0 / 60, 0);
+  OG.numQ(L, p, { topic: 'Poisson arrivals', prompt: `Probability of <b>no call</b> in the next <b>${m0} minutes</b>?`, answer: p0, tol: .01, dp: 4, alsoPct: true,
+    hint: `Convert the interval into hours: t = ${m0}/60.`, solution: `<div class="formula">λt = ${lam} × ${m0}/60 = ${fmt(lam * m0 / 60, 3)}<br>P(0) = e<sup>−${fmt(lam * m0 / 60, 3)}</sup> = ${fmt(p0, 4)}</div>` });
+  const m2 = fresh ? pick([10, 15, 20]) : 10, k = 2;
+  const pk = [0, 1, 2].map(i => Q.poisson(lam, m2 / 60, i)); const pm = 1 - pk.reduce((a, b) => a + b, 0);
+  OG.numQ(L, p, { topic: 'Poisson arrivals', prompt: `Probability of <b>more than 2</b> calls in the next <b>${m2} minutes</b>?`, answer: pm, tol: .015, dp: 4, alsoPct: true,
+    hint: 'P(N > 2) = 1 − [P(0) + P(1) + P(2)].', solution: `<div class="formula">λt = ${fmt(lam * m2 / 60, 3)}<br>P(0) = ${fmt(pk[0], 4)}, P(1) = ${fmt(pk[1], 4)}, P(2) = ${fmt(pk[2], 4)}<br>P(N&gt;2) = 1 − ${fmt(pk[0] + pk[1] + pk[2], 4)} = ${fmt(pm, 4)}</div>` });
+  OG.mcq(L, p, { topic: 'Poisson arrivals', prompt: 'For a Poisson process with rate λ over an interval t, what are the mean and the variance of the number of arrivals?',
+    options: [{ t: 'Both λt', ok: true }, { t: 'Mean λt, variance (λt)²', why: 'For Poisson they are equal.' }, { t: 'Mean 1/λ, variance 1/λ²', why: 'Those are the mean and variance of the exponential interarrival time.' }] });
+}
+
+/* ---------- L3 ---------- */
+function buildL3(p, fresh) {
+  const L = level('l3', p);
+  const a = fresh ? pick([45, 50, 55, 60, 75, 90]) : 55, sv = fresh ? Math.round(a * pick([.8, .85, .88, .9])) : 50;
+  const lam = 60 / a, mu = 60 / sv, m = Q.mm1(lam, mu);
+  caseBox(p, `<p>A barman serves one cocktail every <b>${sv} seconds</b>; on a busy night someone asks for a drink every <b>${a} seconds</b>. One barman, FCFS, exponential times.</p>`);
+  p.append(el('p', { class: 'small muted' }, 'Work in minutes: λ = 60/' + a + ', µ = 60/' + sv + '.'));
+  OG.numQ(L, p, { topic: 'M/M/1', prompt: 'How long do you expect to wait until the drink is in your hand (W<sub>s</sub>)?', answer: m.Ws, tol: .02, dp: 2, unit: 'min', hint: 'W<sub>s</sub> = 1/(µ − λ).',
+    solution: `<div class="formula">λ = ${fmt(lam, 4)}/min, µ = ${fmt(mu, 4)}/min<br>Ws = 1/(${fmt(mu, 4)} − ${fmt(lam, 4)}) = ${f2(m.Ws)} min</div>${!fresh ? '<p class="small muted">The lesson rounds λ to 1.09 and gets 9.09 min; both are accepted.</p>' : ''}`, alts: !fresh ? [9.09] : [] });
+  OG.numQ(L, p, { topic: 'M/M/1', prompt: 'How many people are waiting in line on average (L<sub>q</sub>)?', answer: m.Lq, tol: .02, dp: 2, unit: 'customers', hint: 'L<sub>q</sub> = ρλ/(µ − λ).',
+    solution: `<div class="formula">ρ = λ/µ = ${f3(m.rho)}<br>Lq = ${f3(m.rho)} × ${fmt(lam, 4)} / ${fmt(mu - lam, 4)} = ${f2(m.Lq)}</div>` });
+  OG.numQ(L, p, { topic: 'M/M/1', prompt: 'Probability that <b>three or more</b> people are in the system?', answer: m.Pge(3), tol: .01, dp: 3, alsoPct: true, hint: 'P(n ≥ k) = ρ<sup>k</sup>.',
+    solution: `<div class="formula">P(n≥3) = ${f3(m.rho)}³ = ${f3(m.Pge(3))}</div>` });
+  OG.numQ(L, p, { topic: 'M/M/1', prompt: 'How many minutes per hour is the barman idle?', answer: m.P0 * 60, tol: .03, dp: 1, unit: 'min/h', hint: 'Idle probability P0 = 1 − ρ, times 60 minutes.',
+    solution: `<div class="formula">P0 = 1 − ${f3(m.rho)} = ${f3(m.P0)} → ${f1(m.P0 * 60)} min/h</div><p>A queue of ${f1(m.Lq)} people and ${f1(m.P0 * 60)} idle minutes per hour at the same time: that is variability.</p>` });
+  const k = fresh ? rnd(4, 8) : 6;
+  OG.numQ(L, p, { topic: 'P(n<k) trap', prompt: `Probability of having <b>fewer than ${k} people in line</b>?`, answer: 1 - m.Pge(k + 1), tol: .01, dp: 3, alsoPct: true,
+    hint: `"In line" excludes the one being served: fewer than ${k} in line = fewer than ${k + 1} in the system.`,
+    solution: `<div class="formula">P(n &lt; ${k + 1}) = 1 − ρ<sup>${k + 1}</sup> = 1 − ${f3(m.rho)}<sup>${k + 1}</sup> = ${f3(1 - m.Pge(k + 1))}</div>` });
+  // bank with separate queues
+  const bl = fresh ? pick([80, 90, 100, 110]) : 100, bs = fresh ? pick([4, 5, 6]) : 5, bmu = 60 / bs;
+  const cmin = Math.floor(bl / bmu) + 1, target = fresh ? pick([10, 15, 20]) : 15;
+  let cAns = cmin; while (Q.mm1(bl / cAns, bmu).Wq * 60 >= target) cAns++;
+  caseBox(p, `<p>A new bank branch: <b>${bl} customers/hour</b> at rush hour, each counter takes <b>${bs} minutes</b> per customer on average. Every counter has <b>its own queue</b>.</p>`);
+  OG.numQ(L, p, { topic: 'Separate queues', prompt: 'Minimum number of counters to avoid a structural imbalance?', answer: cmin, abs: 0, dp: 0, unit: 'counters', hint: 'You need c > λ/µ.',
+    solution: `<div class="formula">λ/µ = ${bl}/${fmt(bmu, 2)} = ${f2(bl / bmu)} → at least ${cmin}</div>` });
+  const rowsT = []; for (let c = cmin; c <= cAns + 2; c++) { const x = Q.mm1(bl / c, bmu); rowsT.push(`<tr><td>${c}</td><td>${pct(bl / c / bmu, 1)}</td><td>${f2(x.Wq * 60)}</td><td>${f2(x.Ws * 60)}</td></tr>`); }
+  OG.numQ(L, p, { topic: 'Separate queues', prompt: `How many counters keep the waiting time <b>in line below ${target} minutes</b>?`, answer: cAns, abs: 0, dp: 0, unit: 'counters', hint: 'Each counter is an M/M/1 with λ/c. Try c = ' + cmin + ', ' + (cmin + 1) + '… and compute Wq = ρ/(µ − λ/c).',
+    solution: `<div class="tbl"><table><thead><tr><th>Counters</th><th>Utilisation</th><th>Wq (min)</th><th>Ws (min)</th></tr></thead><tbody>${rowsT.join('')}</tbody></table></div><p>The trend is not linear: the first counter above the minimum cuts the wait dramatically.</p>` });
+}
+
+/* ---------- L4 ---------- */
+function buildL4(p, fresh) {
+  const L = level('l4', p);
+  let lam, mu, c;
+  if (!fresh) { lam = 54; mu = 15; c = 6; } else { mu = pick([10, 12, 15, 20]); const r = pick([2.2, 2.6, 3.0, 3.4, 3.6, 3.8]); lam = Math.round(r * mu); c = Math.ceil(lam / mu) + 2; }
+  const r = lam / mu, A = mmcAll(lam, mu, c);
+  caseBox(p, `<p>A post office with a single take-a-number queue: <b>${lam} customers/hour</b> (Poisson); each clerk needs on average <b>${fmt(60 / mu, 1)} minutes</b> (exponential).</p>`);
+  lqTableBox(p, r, [c - 2, c - 1, c, c + 1].filter(x => x >= 1 && x <= 8));
+  OG.numQ(L, p, { topic: 'M/M/c', prompt: `With <b>${c}</b> clerks: average number of customers <b>in the system</b> (L<sub>s</sub>)?`, answer: A.row.Ls, tol: .01, dp: 3, alts: [A.interp.Ls, A.exact.Ls], unit: 'customers',
+    hint: 'Look up L<sub>q</sub> in the table with λ/µ and c, then L<sub>s</sub> = L<sub>q</sub> + λ/µ.', solution: `<div class="formula">λ/µ = ${lam}/${mu} = ${f3(r)}, c = ${c} → Lq = ${f3(A.row.Lq)}${Math.abs(Q.lqNearestRow(r, c).row - r) > 1e-9 ? ' (row ' + fmt(Q.lqNearestRow(r, c).row, 2) + '; exact ' + f3(A.exact.Lq) + ')' : ''}<br>Ls = ${f3(A.row.Lq)} + ${f3(r)} = ${f3(A.row.Ls)}</div>` });
+  OG.numQ(L, p, { topic: 'M/M/c', prompt: 'Average waiting time <b>in line</b> (W<sub>q</sub>), in seconds?', answer: A.row.Wq * 3600, tol: .02, dp: 1, alts: [A.interp.Wq * 3600, A.exact.Wq * 3600], unit: 's',
+    hint: 'W<sub>q</sub> = L<sub>q</sub>/λ, in hours; then × 3600.', solution: `<div class="formula">Wq = ${f3(A.row.Lq)} / ${lam} = ${fmt(A.row.Wq, 5)} h = ${f1(A.row.Wq * 3600)} s</div>` });
+  OG.numQ(L, p, { topic: 'M/M/c', prompt: 'Average time <b>in the system</b> (W<sub>s</sub>), in seconds?', answer: A.row.Ws * 3600, tol: .01, dp: 1, alts: [A.interp.Ws * 3600, A.exact.Ws * 3600], unit: 's',
+    hint: 'W<sub>s</sub> = L<sub>q</sub>/λ + 1/µ.', solution: `<div class="formula">Ws = ${fmt(A.row.Wq, 5)} + 1/${mu} = ${fmt(A.row.Ws, 4)} h = ${f1(A.row.Ws * 3600)} s</div>` });
+  const tgt = fresh ? pick([6, 8, 10, 12, 15].filter(t => t >= 60 / mu + 2)) : 10;
+  const lqMax = (tgt / 60 - 1 / mu) * lam;
+  let cMin = Math.floor(r) + 1; while (cMin < 8 && (Q.tab(Q.lqNearestRow(r, cMin).row, cMin) ?? 1e9) >= lqMax) cMin++;
+  OG.numQ(L, p, { topic: 'Sizing: target wait', prompt: `Smallest number of clerks that keeps the time in the system <b>below ${tgt} minutes</b>?`, answer: cMin, abs: 0, dp: 0, unit: 'clerks',
+    hint: 'Turn the target into a maximum L<sub>q</sub>: L<sub>q</sub>/λ + 1/µ &lt; target → L<sub>q</sub> &lt; λ(target − 1/µ). Then read the table.',
+    solution: `<div class="formula">Lq/${lam} + 1/${mu} &lt; ${tgt}/60 → Lq &lt; ${f3(lqMax)}<br>${[cMin - 1, cMin].filter(x => x > r).map(x => `c = ${x}: Lq = ${f3(Q.tab(Q.lqNearestRow(r, x).row, x))}`).join(' · ')} → c = ${cMin}</div>` });
+  const sc = fresh ? pick([25, 30, 35, 40]) : 30, wc = fresh ? pick([15, 20, 30, 40]) : 20;
+  const cs = []; for (let x = Math.floor(r) + 1; x <= Math.floor(r) + 5; x++) cs.push({ c: x, lq: Q.tab(Q.lqNearestRow(r, x).row, x) ?? Q.lqExact(r, x) });
+  cs.forEach(o => o.tot = sc * o.c + wc * o.lq); const best = cs.reduce((a, b) => b.tot < a.tot ? b : a);
+  OG.numQ(L, p, { topic: 'Sizing: cost trade-off', prompt: `A clerk costs <b>€${sc}/h</b>; a customer waiting in line costs <b>€${wc}/h</b>. Which number of clerks minimises the total cost?`, answer: best.c, abs: 0, dp: 0, unit: 'clerks',
+    hint: 'Total cost per hour = ' + sc + '·c + ' + wc + '·L<sub>q</sub>(c). Compute it for a few values of c.',
+    solution: `<div class="tbl"><table><thead><tr><th>c</th><th>Lq</th><th>Servers €</th><th>Waiting €</th><th>Total €/h</th></tr></thead><tbody>${cs.map(o => `<tr><td>${o.c}</td><td>${f3(o.lq)}</td><td>${fmt(sc * o.c)}</td><td>${f2(wc * o.lq)}</td><td class="${o === best ? 'hl' : ''}">${f2(o.tot)}</td></tr>`).join('')}</tbody></table></div>` });
+  // Despacito 3.3
+  const dl = fresh ? pick([12, 15, 18]) : 15, dmu = fresh ? pick([5, 6]) : 5, dt = fresh ? pick([15, 20]) : 15;
+  const dmax = (dt / 60 - 1 / dmu) * dl; let dc = Math.floor(dl / dmu) + 1; while (Q.tab(Q.lqNearestRow(dl / dmu, dc).row, dc) >= dmax) dc++;
+  caseBox(p, `<p><b>Despacito Srl</b> (EX4): employees reach the copy room at <b>${dl}/hour</b>. Small copiers each serve <b>${dmu} employees/hour</b>, single FCFS queue.</p>`);
+  OG.numQ(L, p, { topic: 'Sizing: target wait', prompt: `Smallest number of copiers that keeps the time in the system below <b>${dt} minutes</b>?`, answer: dc, abs: 0, dp: 0, unit: 'copiers', hint: 'Same method: maximum L<sub>q</sub>, then the table with λ/µ = ' + f2(dl / dmu) + '.',
+    solution: `<div class="formula">Lq &lt; ${dl} × (${dt}/60 − 1/${dmu}) = ${f3(dmax)}<br>${[dc - 1, dc].filter(x => x > dl / dmu).map(x => `c=${x}: Lq=${f3(Q.tab(Q.lqNearestRow(dl / dmu, x).row, x))}`).join(' · ')} → c = ${dc}</div>${!fresh ? '<p class="small muted">Official solution: Lq &lt; 0.75 → c = 5.</p>' : ''}` });
+  OG.mcq(L, p, { topic: 'M/M/c vs c·M/M/1', prompt: 'Same 3 servers, same λ and µ. Which setup has the shorter average wait?',
+    options: [{ t: 'One single queue feeding all three (M/M/3)', ok: true, why: 'No server sits idle while someone waits in another line.' }, { t: 'Three separate queues (3 × M/M/1 with λ/3)', why: 'Separate queues are less efficient: a server can be idle while another line is long.' }, { t: 'They are the same', why: 'Not with variability.' }] });
+}
+
+/* ---------- L5 ---------- */
+function buildL5(p, fresh) {
+  const L = level('l5', p);
+  const lam = fresh ? pick([24, 30, 36]) : 30, sh = fresh ? pick([[2, 3], [3, 4], [1, 2]]) : [2, 3];
+  const tc = fresh ? pick([1.5, 2]) : 2, tf = fresh ? pick([3, 4]) : 4, tp = fresh ? pick([0.75, 1]) : 1;
+  const lc = lam * sh[0] / sh[1], lf = lam - lc, mc = 60 / tc, mf = 60 / tf, mp = 60 / tp;
+  const C = Q.mm1(lc, mc), F = Q.mm1(lf, mf), P = Q.mm1(lam, mp);
+  if (C.rho >= 1 || F.rho >= 1 || P.rho >= 1) return buildL5(p, true);
+  caseBox(p, `<p>A copy shop: <b>${lam} customers/hour</b>; <b>${sh[0]}/${sh[1]}</b> come to make copies, the rest to send a fax. Then everybody pays at the cash desk. Average times: copier <b>${tc} min</b>, fax <b>${tf} min</b>, paying <b>${tp} min</b>. One copier, one fax, one cashier; Poisson arrivals, exponential service.</p>`);
+  p.append(el('div', { class: 'netmap' }, el('div', { html: `<svg viewBox="0 0 640 170" role="img" aria-label="Copy shop network"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--muted)"/></marker></defs>
+    <path class="fl" d="M20,85 L120,85 L170,40 L230,40"/><path class="fl" d="M120,85 L170,130 L230,130"/><path class="fl" d="M330,40 L400,40 L440,80"/><path class="fl" d="M330,130 L400,130 L440,95"/><path class="fl" d="M540,88 L620,88"/>
+    <rect class="box" x="230" y="20" width="100" height="40" rx="5"/><text x="280" y="44" text-anchor="middle">Copier M/M/1</text>
+    <rect class="box" x="230" y="110" width="100" height="40" rx="5"/><text x="280" y="134" text-anchor="middle">Fax M/M/1</text>
+    <rect class="box" x="440" y="68" width="100" height="40" rx="5"/><text x="490" y="92" text-anchor="middle">Cash M/M/1</text>
+    <text class="lbl" x="20" y="78">λ=${lam}</text><text class="lbl" x="150" y="28">${f1(lc)}/h</text><text class="lbl" x="150" y="158">${f1(lf)}/h</text></svg>` })));
+  const pEmpty = C.P0 * F.P0 * P.P0;
+  OG.numQ(L, p, { topic: 'Networks', prompt: 'Probability that the shop is <b>empty</b>?', answer: pEmpty, tol: .01, dp: 4, alsoPct: true, hint: 'Empty means every station is empty: multiply the three P0.',
+    solution: `<div class="formula">P0 copier = 1 − ${f1(lc)}/${f1(mc)} = ${f3(C.P0)}; fax = ${f3(F.P0)}; cash = ${f3(P.P0)}<br>P(empty) = ${fmt(pEmpty, 4)}</div>` });
+  const tt = (lc / lam) * (C.Ws + P.Ws) * 60 + (lf / lam) * (F.Ws + P.Ws) * 60;
+  OG.numQ(L, p, { topic: 'Paths & occurrences', prompt: 'Average throughput time of a customer in the shop?', answer: tt, tol: .01, dp: 2, unit: 'min', hint: 'Two customer types. Weighted sum: share × (Ws of own station + Ws at cash desk).',
+    solution: `<div class="formula">Ws copier = 1/(${f1(mc)} − ${f1(lc)}) = ${f2(C.Ws * 60)} min · fax = ${f2(F.Ws * 60)} min · cash = ${f2(P.Ws * 60)} min<br>${sh[0]}/${sh[1]} × (${f2(C.Ws * 60)} + ${f2(P.Ws * 60)}) + ${sh[1] - sh[0]}/${sh[1]} × (${f2(F.Ws * 60)} + ${f2(P.Ws * 60)}) = ${f2(tt)} min</div>` });
+  const lsTot = C.Ls + F.Ls + P.Ls;
+  OG.numQ(L, p, { topic: 'Networks', prompt: 'Average number of customers in the shop?', answer: lsTot, tol: .01, dp: 2, hint: 'L<sub>s</sub> of the shop = sum of the L<sub>s</sub> of the stations.',
+    solution: `<div class="formula">${f2(C.Ls)} + ${f2(F.Ls)} + ${f2(P.Ls)} = ${f2(lsTot)}</div><p>Check with Little's law: L = λW → ${lam} × ${f2(tt)}/60 = ${f2(lam * tt / 60)}.</p>` });
+  const p1 = C.Pn(1) * F.P0 * P.P0 + C.P0 * F.Pn(1) * P.P0 + C.P0 * F.P0 * P.Pn(1);
+  OG.numQ(L, p, { topic: 'Networks', prompt: 'Probability of exactly <b>one</b> customer in the shop?', answer: p1, tol: .015, dp: 4, alsoPct: true, hint: 'The one customer can be at the copier, the fax or the cash desk (and the other two empty). Pn = P0ρ<sup>n</sup>.',
+    solution: `<div class="formula">P1·P0·P0 + P0·P1·P0 + P0·P0·P1 = ${fmt(C.Pn(1) * F.P0 * P.P0, 4)} + ${fmt(C.P0 * F.Pn(1) * P.P0, 4)} + ${fmt(C.P0 * F.P0 * P.Pn(1), 4)} = ${fmt(p1, 4)}</div>` });
+  // node balancing: test stage
+  const ra = fresh ? pick([.1, .15, .2]) : .15, sc = fresh ? pick([.4, .5, .6]) : .5, outA = fresh ? pick([250, 300, 350]) : 300;
+  const Xa = outA / (1 - ra * (1 + sc)), inA = Xa * (1 - ra);
+  caseBox(p, `<p><b>Test stage</b> (exam of 25/09/2008, adapted): the tester flags <b>${pct(ra)}</b> of what it tests, and those pieces are tested again. Of the pieces tested twice, <b>${pct(sc)}</b> are scrapped; the rest are good. The customer needs <b>${outA} good pieces/hour</b> of type A.</p>`);
+  OG.numQ(L, p, { topic: 'Node balancing', prompt: 'Flow X that the tester processes per hour (arrival rate at the tester, first tests + re-tests)?', answer: Xa, tol: .005, dp: 2, unit: 'pc/h',
+    hint: 'Balance the output node: good output + re-tested flow + scrapped flow = X, with re-tests = ' + ra + 'X and scraps = ' + sc + '×' + ra + 'X.',
+    solution: `<div class="formula">${outA} + ${ra}X + ${sc}×${ra}X = X → X = ${outA}/(1 − ${fmt(ra * (1 + sc), 3)}) = ${f2(Xa)} pc/h</div>` });
+  OG.numQ(L, p, { topic: 'Node balancing', prompt: 'How many pieces of A must be <b>put into</b> the test phase per hour?', answer: inA, tol: .005, dp: 2, unit: 'pc/h', hint: 'Balance the input node: input + re-tested flow = X.',
+    solution: `<div class="formula">input + ${ra}X = X → input = ${fmt(1 - ra, 2)} × ${f2(Xa)} = ${f2(inA)} pc/h</div>${!fresh ? '<p class="small muted">Official: X<sub>A</sub> = 387.09, input A = 329.02.</p>' : ''}` });
+}
+
+/* ---------- L6 ---------- */
+function buildL6(p, fresh) {
+  const L = level('l6', p);
+  const l1 = fresh ? pick([.1, .2, .3]) : .2, l2 = fresh ? pick([.4, .5, .6]) : .6, mu = 1;
+  const pre = Q.preemptive(l1, l2, mu), np = Q.nonPreemptive(l1, l2, mu), fc = 1 / (mu - l1 - l2);
+  caseBox(p, `<p>One server (µ = 1 per minute), two classes: class 1 arrives at λ1 = <b>${l1}</b>/min, class 2 at λ2 = <b>${l2}</b>/min. Class 1 has priority.</p>`);
+  OG.numQ(L, p, { topic: 'Priority', prompt: 'Without any priority (FCFS), time in the system W<sub>s</sub>?', answer: fc, tol: .01, dp: 2, unit: 'min', hint: 'Plain M/M/1 with λ = λ1 + λ2.', solution: `<div class="formula">Ws = 1/(1 − ${fmt(l1 + l2, 1)}) = ${f2(fc)} min</div>` });
+  OG.numQ(L, p, { topic: 'Priority', prompt: '<b>Pre-emptive</b> priority: time in the system of a <b>class 2</b> customer, E(S2)?', answer: pre.S2, tol: .01, dp: 2, unit: 'min', hint: 'E(S2) = (1/µ) / [(1−ρ1)(1−ρ1−ρ2)].',
+    solution: `<div class="formula">E(S1) = 1/(1 − ${l1}) = ${f2(pre.S1)} · E(S2) = 1/[(1 − ${l1})(1 − ${fmt(l1 + l2, 1)})] = ${f2(pre.S2)} min</div>` });
+  OG.numQ(L, p, { topic: 'Priority', prompt: '<b>Non pre-emptive</b>: time in the system of a <b>class 1</b> customer, E(S1)?', answer: np.S1, tol: .01, dp: 2, unit: 'min', hint: 'E(S1) = [(1+ρ2)/µ] / (1−ρ1): class 1 may still wait for a class 2 service already started.',
+    solution: `<div class="formula">E(S1) = (1 + ${l2})/(1 − ${l1}) = ${f2(np.S1)} · E(S2) = ${f2(np.S2)} min</div><p>Weighted average: (${l1}×${f2(np.S1)} + ${l2}×${f2(np.S2)})/${fmt(l1 + l2, 1)} = ${f2((l1 * np.S1 + l2 * np.S2) / (l1 + l2))} = the FCFS value. Priorities redistribute time; they do not change the system average.</p>` });
+  // Rinascimento
+  const lam = fresh ? pick([24, 27, 30, 33]) : 30;
+  const lC = 2 / 3 * lam, lR = lam / 3 + .15 * lC;
+  const R = Q.mm1(lam, 40), C = Q.mm1(lC, 30), Ro = Q.mm1(lR, 15);
+  caseBox(p, `<p><b>Rinascimento Clinic</b> (EX1): <b>${lam} patients/hour</b> at reception (µ = 40/h). 2/3 go to Dr Carter (µ = 30/h), 1/3 to Dr Romano (µ = 15/h); 15% of Carter's patients then also see Romano. All exponential, FCFS.</p>`);
+  OG.numQ(L, p, { topic: 'Rinascimento', prompt: 'Arrival rate at Dr Romano?', answer: lR, tol: .005, dp: 2, unit: 'p/h', hint: 'Direct patients + 15% of Carter\'s.', solution: `<div class="formula">${lam}/3 + 0.15 × ${f2(lC)} = ${f2(lR)} p/h</div>` });
+  OG.numQ(L, p, { topic: 'Rinascimento', prompt: 'Average waiting time <b>in line</b> at Dr Romano (W<sub>q</sub>)?', answer: Ro.Wq * 60, tol: .01, dp: 2, unit: 'min', hint: 'W<sub>q</sub> = ρ/(µ − λ).', solution: `<div class="formula">(${f2(lR)}/15)/(15 − ${f2(lR)}) × 60 = ${f2(Ro.Wq * 60)} min</div><p>Reception ${f2(R.Wq * 60)} min · Carter ${f2(C.Wq * 60)} min.</p>` });
+  const o1 = (lC - .15 * lC) / lam, o2 = .15 * lC / lam, o3 = (lam / 3) / lam;
+  const t1 = (R.Ws + C.Ws) * 60, t2 = (R.Ws + C.Ws + Ro.Ws) * 60, t3 = (R.Ws + Ro.Ws) * 60, exp = o1 * t1 + o2 * t2 + o3 * t3;
+  OG.numQ(L, p, { topic: 'Paths & occurrences', prompt: 'Expected lead time of a generic patient?', answer: exp, tol: .01, dp: 2, unit: 'min', hint: 'Three paths: R→Carter, R→Carter→Romano, R→Romano. Occurrence × sum of W<sub>s</sub> along the path.',
+    solution: `<div class="tbl"><table><thead><tr><th>Path</th><th>Ws (min)</th><th>Occurrence</th></tr></thead><tbody><tr><td>Reception → Carter</td><td>${f2(t1)}</td><td>${f3(o1)}</td></tr><tr><td>Reception → Carter → Romano</td><td>${f2(t2)}</td><td>${f3(o2)}</td></tr><tr><td>Reception → Romano</td><td>${f2(t3)}</td><td>${f3(o3)}</td></tr></tbody></table></div><div class="formula">expected LT = ${f2(exp)} min</div><p>The average hides a range from ${f1(t1)} to ${f1(t2)} min: that is why patients complain.</p>` });
+  const pr = Q.nonPreemptive(.15 * lC, lam / 3, 15);
+  OG.numQ(L, p, { topic: 'Priority', prompt: 'Patients coming from Carter get <b>non pre-emptive priority</b> at Romano. Time at Romano for a patient arriving <b>directly</b> from reception?', answer: pr.S2 * 60, tol: .01, dp: 2, unit: 'min',
+    hint: 'Class 1 = from Carter (λ1 = 0.15 × λ<sub>Carter</sub>), class 2 = direct (λ2 = λ/3), µ = 15.',
+    solution: `<div class="formula">ρ1 = ${f3(pr.r1)}, ρ2 = ${f3(pr.r2)}<br>E(S1) = ${f2(pr.S1 * 60)} min · E(S2) = ${f2(pr.S2 * 60)} min</div><p>Type 2 patients (the longest path) gain a lot, direct patients lose a little, the generic patient's expected LT stays at ${f1(exp)} min.</p>${!fresh ? '<p class="small muted">Official: 8.33 and 36.5 min; expected LT 23 min.</p>' : ''}` });
+}
+
+/* ---------- L7: Verdi ---------- */
+function buildL7(p, fresh) {
+  const L = level('l7', p);
+  const D = fresh ? pick([420, 450, 480, 500, 520]) : 500;
+  const B = D / .95, A = B / .8, IN = (A - .2 * A) / .85;
+  const s1 = Q.mm1(A, 700), s2 = Q.mm1(B, 600), l31 = .8 * B, l32 = .15 * B, s3 = Q.nonPreemptive(l31, l32, 600);
+  const pk = mmcAll(D, 300, 2);
+  caseBox(p, `<p><b>Verdi Spa</b> (EX3): <b>${D} pieces/hour</b> must leave packaging. Incoming material is checked: 15% scrap. Stage 1 (µ 700/h): 20% of what it works is reworked once by stage 1. Stage 2 (µ 600/h): 5% of what it works is scrap, 15% slightly damaged (lower, non pre-emptive priority at stage 3), the rest good. Stage 3 (µ 600/h) has no quality problems. Packaging: 2 machines, single queue, 300/h each. All M/M, one operator per stage.</p>`);
+  OG.numQ(L, p, { topic: 'Node balancing', label: 'Verdi · flows', prompt: 'Arrival rate at stage 1 (A, including reworks)?', answer: A, tol: .003, dp: 2, unit: 'p/h', hint: 'Start from the end: D = 0.95·B gives B; then B + 0.2A = A.',
+    solution: `<div class="formula">B = ${D}/0.95 = ${f3(B)} · A: B + 0.2A = A → A = ${f3(A)}</div>` });
+  OG.numQ(L, p, { topic: 'Node balancing', label: 'Verdi · flows', prompt: 'Raw material input per hour?', answer: IN, tol: .003, dp: 2, unit: 'p/h', hint: 'At stage 1\'s input node: 0.85·Input + 0.2A = A.',
+    solution: `<div class="formula">Input = (A − 0.2A)/0.85 = ${f2(IN)} p/h</div>${!fresh ? '<p class="small muted">Official: 619.19.</p>' : ''}` });
+  OG.numQ(L, p, { topic: 'M/M/1', label: 'Verdi · stages', prompt: 'W<sub>s</sub> at stage 1?', answer: s1.Ws * 60, tol: .01, dp: 3, unit: 'min', hint: '1/(µ − λ) with λ = A.', solution: `<div class="formula">60/(700 − ${f3(A)}) = ${f3(s1.Ws * 60)} min · stage 2: 60/(600 − ${f3(B)}) = ${f3(s2.Ws * 60)} min</div>` });
+  OG.numQ(L, p, { topic: 'Priority', label: 'Verdi · stages', prompt: 'W<sub>s</sub> at stage 3 for the <b>slightly damaged</b> (low priority) pieces?', answer: s3.S2 * 60, tol: .01, dp: 3, unit: 'min',
+    hint: 'λ1 = 0.80·B (good), λ2 = 0.15·B (damaged), non pre-emptive formulas.', solution: `<div class="formula">λ1 = ${f2(l31)}, λ2 = ${f2(l32)}<br>E(S1) = ${f3(s3.S1 * 60)} min · E(S2) = ${f3(s3.S2 * 60)} min</div>` });
+  lqTableBox(p, D / 300, [2]);
+  OG.numQ(L, p, { topic: 'M/M/c', label: 'Verdi · stages', prompt: 'W<sub>s</sub> at packaging (M/M/2)?', answer: pk.row.Ws * 60, tol: .01, dp: 3, alts: [pk.interp.Ws * 60, pk.exact.Ws * 60], unit: 'min',
+    hint: 'λ/µ = ' + f3(D / 300) + ', c = 2 → table. W<sub>s</sub> = L<sub>q</sub>/λ + 1/µ.', solution: `<div class="formula">Lq(${fmt(Q.lqNearestRow(D / 300, 2).row, 2)}; 2) = ${f3(pk.row.Lq)} → Ws = (${f3(pk.row.Lq)}/${D} + 1/300) × 60 = ${fmt(pk.row.Ws * 60, 4)} min</div><p class="small muted">Exact formula: Lq = ${f3(pk.exact.Lq)}, Ws = ${f3(pk.exact.Ws * 60)} min (the course uses the table).</p>` });
+  // occurrences of non-scrap paths, adjusted
+  const direct = .85 * IN - .2 * A, loop = .2 * A;
+  const paths = [['no rework, good', direct * .8, s1.Ws + s2.Ws + s3.S1 + pk.row.Ws], ['no rework, damaged', direct * .15, s1.Ws + s2.Ws + s3.S2 + pk.row.Ws], ['rework, good', loop * .8, 2 * s1.Ws + s2.Ws + s3.S1 + pk.row.Ws], ['rework, damaged', loop * .15, 2 * s1.Ws + s2.Ws + s3.S2 + pk.row.Ws]];
+  const tot = paths.reduce((s, x) => s + x[1], 0), avg = paths.reduce((s, x) => s + x[1] / tot * x[2], 0) * 60;
+  const avgEx = paths.reduce((s, x) => s + x[1] / tot * (x[2] - pk.row.Ws + pk.exact.Ws), 0) * 60;
+  OG.numQ(L, p, { topic: 'Paths & occurrences', label: 'Verdi · system', prompt: 'Average throughput time of the system, <b>not considering scrap paths</b>?', answer: avg, tol: .01, dp: 2, alts: [avgEx], unit: 'min',
+    hint: 'Four non-scrap paths (with/without the stage 1 loop × good/damaged). Pieces that skip the loop: 0.85·Input − 0.2A; that do the loop: 0.2A. Use adjusted occurrences (divide by the total of non-scrap paths).',
+    solution: `<div class="tbl"><table><thead><tr><th>Path</th><th>pc/h</th><th>Adj. occ.</th><th>Ws (min)</th></tr></thead><tbody>${paths.map(x => `<tr><td>${x[0]}</td><td>${f2(x[1])}</td><td>${f3(x[1] / tot)}</td><td>${f3(x[2] * 60)}</td></tr>`).join('')}</tbody></table></div><div class="formula">average = ${f2(avg)} min</div>${!fresh ? '<p class="small muted">Official: 3.92 min.</p>' : ''}` });
+  OG.numQ(L, p, { topic: 'M/M/1', label: 'Verdi · WIP', prompt: 'Average WIP waiting in front of stage 1 (L<sub>q</sub>)?', answer: s1.Lq, tol: .01, dp: 2, unit: 'pieces', hint: 'L<sub>q</sub> = ρλ/(µ − λ).', solution: `<div class="formula">(${f3(A)}/700 × ${f3(A)})/(700 − ${f3(A)}) = ${f2(s1.Lq)} · stage 2: ${f2(s2.Lq)} · stage 3: ${f2(Q.mm1(D, 600).Lq)}</div>` });
+  OG.numQ(L, p, { topic: 'M/M/1', label: 'Verdi · saturation', prompt: 'Saturation of stage 2, in %?', answer: s2.rho * 100, abs: .3, dp: 1, unit: '%', hint: 'ρ = λ/µ.', solution: `<div class="formula">${f3(B)}/600 = ${pct(s2.rho, 1)} → idle ${f2((1 - s2.rho) * 60)} min/h</div>` });
+}
+
+/* ---------- L8: Speed ---------- */
+function buildL8(p, fresh) {
+  const L = level('l8', p);
+  const D = fresh ? pick([480, 520, 560, 600, 640]) : 600;
+  const Xa = D / .85, Xb = .15 * Xa + .085 * Xa, Xc = .8 * Xb - .085 * Xa, IN = Xa - Xc;
+  const qc = Q.mm1(Xb, 188);
+  caseBox(p, `<p><b>Speed Spa</b> (EX4): mechanical stage (2 machines, single queue, 413/h each) → finishing (800/h) with automatic control → good pieces go to special treatment, which needs <b>${D} good pieces/hour</b>. The control never misses a damaged piece (15% of finishing output) but also flags 10% of the truly good ones. Flagged pieces go to quality control (188/h, never wrong): false alarms go on as good, 20% of QC's input is scrapped, the rest is reworked from the mechanical stage.</p>`);
+  OG.numQ(L, p, { topic: 'Node balancing', label: 'Speed · Q1', prompt: 'Finishing output X<sub>a</sub> (pieces/hour)?', answer: Xa, tol: .003, dp: 2, unit: 'p/h',
+    hint: 'Good pieces delivered = truly good not flagged + false alarms = 0.85X<sub>a</sub>.', solution: `<div class="formula">${D} = 0.085X<sub>a</sub> + X<sub>a</sub>(1 − 0.085 − 0.15) → X<sub>a</sub> = ${D}/0.85 = ${f2(Xa)}</div>` });
+  OG.numQ(L, p, { topic: 'Node balancing', label: 'Speed · Q1', prompt: 'Minimum raw material input?', answer: IN, tol: .003, dp: 2, unit: 'p/h',
+    hint: 'X<sub>b</sub> (to QC) = 0.15X<sub>a</sub> + 0.085X<sub>a</sub>. Reworked X<sub>c</sub> from X<sub>b</sub> = 0.085X<sub>a</sub> + 0.2X<sub>b</sub> + X<sub>c</sub>. Then IN + X<sub>c</sub> = X<sub>a</sub>.',
+    solution: `<div class="formula">X<sub>b</sub> = ${f2(Xb)} · X<sub>c</sub> = 0.8 × ${f2(Xb)} − 0.085 × ${f2(Xa)} = ${f2(Xc)}<br>IN = ${f2(Xa)} − ${f2(Xc)} = ${f2(IN)}</div>${!fresh ? '<p class="small muted">Official: 633.18.</p>' : ''}` });
+  OG.numQ(L, p, { topic: 'M/M/1', label: 'Speed · Q2', prompt: 'Average waiting time in line in front of quality control?', answer: qc.Wq * 60, tol: .01, dp: 2, unit: 'min', hint: 'QC is M/M/1 with λ = X<sub>b</sub>.',
+    solution: `<div class="formula">Wq = (${f2(Xb)}/188)/(188 − ${f2(Xb)}) × 60 = ${f2(qc.Wq * 60)} min · Lq = ${fmt(qc.Lq, 3)} pieces</div>` });
+  const fin = Q.mm1(Xa, 800), nk = 45 * Xa / 3600, p45 = 1 - Math.pow(fin.rho, nk);
+  OG.numQ(L, p, { topic: 'M/M/1', label: 'Speed · Q3', prompt: 'Probability that a piece that just joined the finishing queue leaves finishing in less than 45 seconds (course method)?', answer: p45, tol: .01, dp: 3, alsoPct: true,
+    hint: 'The course uses Little\'s law: W &lt; 45 s ⇔ n &lt; λ·45 s; then P(n &lt; k) = 1 − ρ<sup>k</sup>.', solution: `<div class="formula">k = 45 × ${f2(Xa)}/3600 = ${f3(nk)}<br>P = 1 − (${f2(Xa)}/800)<sup>${f3(nk)}</sup> = ${f3(p45)}</div>${!fresh ? '<p class="small muted">Official: 0.669.</p>' : ''}` });
+  // Q4
+  const Xa4 = D / .85, mech = mmcAll(Xa4, 413, 2), f4 = Q.mm1(Xa4, 800), q4 = Q.mm1(.15 * Xa4, 188);
+  const p1 = D - .8 * .15 * Xa4, p2 = .8 * .15 * Xa4, w1 = (mech.row.Ws + f4.Ws) * 3600, w2 = (2 * mech.row.Ws + 2 * f4.Ws + q4.Ws) * 3600;
+  const avg = (p1 * w1 + p2 * w2) / D, avgEx = (p1 * (mech.exact.Ws + f4.Ws) + p2 * (2 * mech.exact.Ws + 2 * f4.Ws + q4.Ws)) * 3600 / D;
+  lqTableBox(p, Xa4 / 413, [2]);
+  OG.numQ(L, p, { topic: 'Paths & occurrences', label: 'Speed · Q4', prompt: 'Now assume the control is perfect (flags only the 15% damaged) and a reworked piece is always good. Average throughput time of a good piece?', answer: avg, tol: .015, dp: 1, alts: [avgEx], unit: 's',
+    hint: 'X<sub>a</sub> = ' + D + '/0.85. Two good paths: direct (mech → finishing) and reworked (mech → finishing → QC → mech → finishing). Adjusted occurrences over the ' + D + ' good pieces.',
+    solution: `<div class="formula">mech M/M/2: λ/µ = ${f3(Xa4 / 413)} → Lq = ${f3(mech.row.Lq)} → Ws = ${f1(mech.row.Ws * 3600)} s · finishing ${f2(f4.Ws * 3600)} s · QC (λ = ${f2(.15 * Xa4)}) ${f2(q4.Ws * 3600)} s<br>direct: ${f2(p1)} pc/h, ${f1(w1)} s · reworked: ${f2(p2)} pc/h, ${f1(w2)} s<br>average = ${f1(avg)} s</div>${!fresh ? '<p class="small muted">Official: 85.56 s.</p>' : ''}` });
+}
+
+/* ---------- LAB ---------- */
+function buildLab(p) {
+  p.append(el('p', { class: 'muted small' }, 'A live discrete-event simulation. Customers (dots) arrive at random, wait, get served. Compare what the simulation measures with what the formula predicts, and feel how the wait explodes as utilisation approaches 100%.'));
+  const st = { lam: 36, st: 4, c: 3, cfg: 'single', vari: 'M', speed: 20 };
+  const ctl = el('div', { class: 'labctl' });
+  const slider = (label, key, min, max, step, unit) => { const v = el('b', { class: 'mono' }, st[key] + unit); const i = el('input', { type: 'range', min, max, step, value: st[key] }); i.oninput = () => { st[key] = +i.value; v.textContent = st[key] + unit; reset(); }; return el('label', { class: 'sl' }, el('span', { class: 'lr' }, el('span', null, label), v), i); };
+  const seg = (name, opts, key, noReset) => { const s = el('div', { class: 'seg', role: 'group', 'aria-label': name }); opts.forEach(([v, t]) => { const b = el('button', { type: 'button', class: st[key] === v ? 'on' : '' }, t); b.onclick = () => { st[key] = v; s.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); if (!noReset) reset(); }; s.append(b); }); return el('div', { class: 'stack', style: 'gap:4px' }, el('span', { class: 'small muted' }, name), s); };
+  ctl.append(slider('Arrivals λ', 'lam', 6, 120, 1, '/h'), slider('Service time 1/µ', 'st', 1, 15, .5, ' min'), slider('Servers c', 'c', 1, 6, 1, ''),
+    seg('Configuration', [['single', 'Single queue'], ['multi', 'Separate queues']], 'cfg'), seg('Variability', [['M', 'Random (M/M)'], ['D', 'None (constant)']], 'vari'), seg('Speed', [[1, '1×'], [5, '5×'], [20, '20×']], 'speed', true));
+  const sim = el('div', { class: 'sim panel flat', style: 'padding:6px 0' });
+  const cmp = el('div', { class: 'cmp' });
+  const curve = el('div', { class: 'chart' });
+  p.append(ctl, sim, cmp, el('h3', null, 'Waiting time vs utilisation (formula)'), curve, el('p', { class: 'small muted' }, 'Simulated values settle towards the formula only after many customers: queueing theory describes the steady state, not the transient. With constant times and λ < cµ nobody waits: the "rectangular" curve from the lesson.'));
+  let S;
+  const expo = m => -Math.log(1 - Math.random()) * m;
+  function reset() {
+    S = { t: 0, next: 0, q: [[]], srv: [], served: 0, waitSum: 0, busy: 0, arrived: 0 };
+    const lanes = st.cfg === 'multi' ? st.c : 1; S.q = Array.from({ length: lanes }, () => []);
+    S.srv = Array.from({ length: st.c }, () => null); S.next = draw('a'); drawCurve();
+  }
+  function draw(kind) { const mean = kind === 'a' ? 60 / st.lam : st.st; return st.vari === 'M' ? expo(mean) : mean; }
+  function step(dt) {
+    const end = S.t + dt;
+    while (true) {
+      const nd = Math.min(...S.srv.map(s => s ? s.end : Infinity));
+      const tn = Math.min(S.next, nd);
+      if (tn > end) break;
+      S.busy += S.srv.filter(Boolean).length * (tn - S.t); S.t = tn;
+      if (tn === S.next) {
+        S.arrived++; const cu = { arr: S.t, id: S.arrived };
+        const lane = st.cfg === 'multi' ? Math.floor(Math.random() * st.c) : 0;
+        if (S.q[lane].length < 400) S.q[lane].push(cu);
+        S.next = S.t + draw('a');
+      } else { const i = S.srv.findIndex(s => s && s.end === tn); S.srv[i] = null; }
+      // start service where possible
+      S.srv.forEach((s, i) => { if (s) return; const lane = st.cfg === 'multi' ? i : 0; const cu = S.q[lane].shift(); if (cu) { S.waitSum += S.t - cu.arr; S.served++; S.srv[i] = { cu, end: S.t + draw('s') }; } });
+    }
+    S.busy += S.srv.filter(Boolean).length * (end - S.t); S.t = end;
+  }
+  function theory() {
+    const lam = st.lam / 60, mu = 1 / st.st;
+    if (st.cfg === 'multi' || st.c === 1) { const l = lam / st.c; if (l >= mu) return null; return Q.mm1(l, mu).Wq; }
+    if (lam / mu >= st.c) return null; return Q.mmc(lam, mu, st.c, 'exact').Wq;
+  }
+  function render() {
+    const lanes = S.q.length, H = Math.max(150, st.c * 36 + 30), W = 760, sx = 600;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Queue animation">`;
+    const laneY = i => lanes === 1 ? H / 2 : 24 + i * ((H - 48) / Math.max(1, lanes - 1));
+    const srvY = i => st.c === 1 ? H / 2 : 24 + i * ((H - 48) / Math.max(1, st.c - 1));
+    for (let i = 0; i < lanes; i++) {
+      const y = laneY(i); s += `<line class="lane" x1="40" x2="${sx - 30}" y1="${y}" y2="${y}"/>`;
+      const qq = S.q[i]; const show = Math.min(qq.length, 36);
+      for (let k = 0; k < show; k++) s += `<circle cx="${sx - 40 - k * 14}" cy="${y}" r="5.5" fill="var(--w3)"/>`;
+      if (qq.length > show) s += `<text x="44" y="${y - 9}">+${qq.length - show}</text>`;
+      s += `<text x="${sx - 40}" y="${y - 10}" text-anchor="end">${qq.length}</text>`;
+      if (lanes === 1) for (let j = 0; j < st.c; j++) s += `<path d="M${sx - 30},${y} L${sx},${srvY(j)}" stroke="var(--line)" fill="none"/>`;
+    }
+    S.srv.forEach((sv, i) => { const y = srvY(i); s += `<rect class="srv${sv ? ' busy' : ''}" x="${sx}" y="${y - 14}" width="60" height="28" rx="4"/>` + (sv ? `<circle cx="${sx + 30}" cy="${y}" r="6" fill="var(--accent)"/>` : `<text x="${sx + 30}" y="${y + 4}" text-anchor="middle">idle</text>`); if (lanes > 1) s += `<path d="M${sx - 30},${laneY(i)} L${sx},${y}" stroke="var(--line)" fill="none"/>`; });
+    s += `<text x="40" y="14">t = ${fmt(S.t, 0)} min</text></svg>`; sim.innerHTML = s;
+    const th = theory(), simW = S.served ? S.waitSum / S.served : 0, util = S.t ? S.busy / (S.t * st.c) : 0, rho = (st.lam / 60) * st.st / st.c;
+    cmp.innerHTML = '';
+    [['Utilisation λ/(cµ)', pct(rho, 1), rho >= 1 ? 'no' : ''], ['Measured utilisation', pct(Math.min(util, 1), 1), ''], ['Wq formula', th == null ? 'unstable' : (st.vari === 'D' ? '0 (no variability)' : fmt(th, 2) + ' min'), th == null ? 'no' : ''], ['Wq simulated', fmt(simW, 2) + ' min', ''], ['Customers served', fmt(S.served), ''], ['In queue now', fmt(S.q.reduce((a, b) => a + b.length, 0)), '']]
+      .forEach(([k, v, c]) => cmp.append(el('div', null, el('b', { class: c ? 'mono' : 'mono', style: c === 'no' ? 'color:var(--bad)' : '' }, v), el('small', null, k))));
+  }
+  function drawCurve() {
+    const mu = 1 / st.st, pts = [], pts2 = [];
+    for (let u = .05; u < .97; u += .01) { const lam = u * st.c * mu; pts.push([u * 100, Math.min(60, st.c === 1 ? Q.mm1(lam, mu).Wq : Q.mmc(lam, mu, st.c, 'exact').Wq)]); if (st.c > 1) pts2.push([u * 100, Math.min(60, Q.mm1(lam / st.c, mu).Wq)]); }
+    const rho = (st.lam / 60) * st.st / st.c;
+    const series = [{ pts, color: 'var(--accent)', width: 2.5 }]; if (st.c > 1) series.push({ pts: pts2, color: 'var(--w3)', dash: '5 4', width: 2 });
+    if (rho < .97) { const th = theory(); if (th != null) series.push({ pts: [[rho * 100, Math.min(60, th)]], color: 'var(--bad)', dots: true, width: 0 }); }
+    OG.lineChart(curve, { width: 760, height: 220, label: 'Wq vs utilisation', xmin: 0, xmax: 100, ymax: 60, xlabels: [[0, '0%'], [25, '25%'], [50, '50%'], [75, '75%'], [100, '100%']], series });
+    curve.prepend(el('div', { class: 'legend' }, el('span', null, el('i', { style: 'background:var(--accent)' }), st.c > 1 ? `M/M/${st.c} single queue` : 'M/M/1'), st.c > 1 ? el('span', null, el('i', { style: 'background:var(--w3)' }), `${st.c} separate M/M/1`) : null, el('span', null, el('i', { style: 'background:var(--bad);height:8px;width:8px;border-radius:50%' }), 'your setting'), el('span', null, 'y: Wq in minutes (capped at 60)')));
+  }
+  let last = performance.now();
+  function loop(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; step(dt * st.speed); render(); labTimer = requestAnimationFrame(loop); }
+  reset(); labTimer = requestAnimationFrame(loop);
+}
+
+const start = (location.hash || '').slice(1);
+go(LEVELS.some(l => l.id === start) ? start : 'map');
+</script>
+</body>
+</html>

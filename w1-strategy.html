@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>World 1 · Operations Strategy</title>
+<meta name="description" content="Operations Strategy world of the Ops Course Game: concept map, eight levels (voice of the customer, order winners, levers, service operations, capacity, variability, HQ and Ontario Packaging cases) and a capacity planning lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="shared/core.css">
+<style>
+:root{--accent:var(--w1)}
+.intro{max-width:70ch;margin-bottom:18px}
+.done-banner{border:2px solid var(--good);border-radius:8px;padding:14px 16px;background:var(--card);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-top:18px}
+.done-banner .stars{font-size:1.3rem}
+.case{border-left:4px solid var(--accent);padding:10px 14px;background:var(--card);border-radius:0 6px 6px 0;font-size:.93rem}
+.case p+p{margin-top:8px}
+.labctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;align-items:end}
+.goals{display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.goals span{display:flex;gap:8px;align-items:baseline}
+.goals i{font-style:normal;font-family:var(--f-mono)}
+.goals .ok i{color:var(--good)}
+.mini{display:inline-block;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="stack" style="gap:4px">
+      <a class="back" href="index.html">← All worlds</a>
+      <div class="eyebrow">World 1</div>
+      <h1>Operations Strategy</h1>
+    </div>
+    <div class="tools">
+      <span class="pill" id="starPill">★ 0</span>
+      <button class="btn small ghost" id="theme" type="button">Dark mode</button>
+    </div>
+  </header>
+  <p class="intro muted">Lessons 01–05 and the three cases. This part of the exam is oral, so most levels test whether you can classify, reason and explain with the course's frameworks. The HQ case and the capacity levels have numbers. For a mock oral, use the <a href="https://celiksuakd.github.io/ops-strategy-oral-prep/">Ops Strategy oral prep</a>.</p>
+  <nav class="lvnav" id="nav" aria-label="Levels"></nav>
+  <main id="stage"></main>
+</div>
+<script src="shared/core.js"></script>
+<script>
+const W = 'w1';
+const { el, rnd, pick, shuffle, fmt, pct } = OG;
+OG.themeButton(document.getElementById('theme'));
+
+/* =================== CONCEPT MAP =================== */
+const NODES = [
+  { id: 'hub', x: 500, y: 290, w: 170, hub: true, label: ['Operations', 'Strategy'], info: {
+    def: 'Every company must build and keep an advantage that sets it apart from competitors; managing that advantage is strategy. Operations strategy turns what the market wants into the performance Operations can actually deliver, through the choice of levers.',
+    formula: 'Market → Desired performance → Achievable performance ← Levers (structural · infrastructural · delivery management). The two performance levels are reconciled.',
+    when: 'Any open question at the oral. Start from the market (customer needs, positioning, competitors), then performance, then levers.',
+    trap: 'Jumping straight to levers ("buy a new machine") without first saying which performance the market wants.' } },
+  { id: 'levels', x: 140, y: 50, label: ['Strategy levels'], info: {
+    def: '<b>Corporate</b>: in which businesses, resource allocation across markets and products. <b>Business unit</b>: what the market needs and how we compete. <b>Functional</b>: support the business in satisfying those needs.',
+    when: 'To place a decision at the right level.',
+    trap: 'The traditional approach is top-down and sequential. The course\'s <b>innovative approach</b>: functions are neither independent nor a sequential outcome; VPs interact to define BU and corporate strategy (integration and bi-direction).' } },
+  { id: 'emerg', x: 140, y: 125, label: ['Deliberate vs', 'emergent'], info: {
+    def: 'Intended strategy = deliberate part + non-realized part. Realized strategy = deliberate + emergent strategies.',
+    when: 'Deliberate: a clear line is needed because an advantage comes from <i>many small good choices</i> over time. Emergent: in highly turbulent environments you cannot plan everything.',
+    trap: 'It is not either/or: the course says you need both.' } },
+  { id: 'voice', x: 140, y: 205, w: 190, label: ['Voice of the customer', 'T · P · Q · F · S'], info: {
+    def: '<b>Time</b>: time to formulate the offer, to confirm the order, delivery speed, delivery reliability. <b>Price</b>: purchase, usage, maintenance, upgrade, disposal. <b>Quality</b>: design (specs) and conformance (only in field). <b>Flexibility</b>: product, customisation, variety, plan. <b>Service</b>: delivery in MTS (availability at warehouse), training, tech improvement, after-sale.',
+    when: 'First step of any case: list the performance dimensions the market wants.',
+    trap: 'You cannot be top in all five: align Operations with the Market.' } },
+  { id: 'ow', x: 140, y: 290, w: 170, label: ['Order winners', '& qualifiers'], info: {
+    def: '<b>Order winner (OW)</b>: better performance brings more orders. <b>Qualifier (Q)</b>: you must reach a threshold to be considered; above it, no extra orders. <b>Order loser (QQ)</b>: falling below the threshold makes you lose orders.',
+    formula: 'Measure with representative customers and significant orders: interviews, ranking, distribute 100 points among the OWs (qualifiers get a Q, not points).',
+    when: 'To set priorities, and to see change over time (an OW can become a Q in 3–5 years).',
+    trap: 'The relation is non-linear: pushing a qualifier past its threshold wins nothing. And "when you start to quantify, there are always surprises".' } },
+  { id: 'prio', x: 140, y: 375, w: 150, label: ['Performance map', '& priorities'], info: {
+    def: 'Map each performance vs the market and competitors, and vs 5 years ago.',
+    formula: 'Intervention priority: 1 importance · 2 distance · 3 competitors · 4 difficulties. Project selection matrix: impact vs effort.',
+    when: 'Deciding which gap to close first.',
+    trap: 'Start with high impact / low effort projects.' } },
+  { id: 'trade', x: 140, y: 455, w: 150, label: ['Trade-offs &', 'efficient frontier'], info: {
+    def: 'With current operations you move along a "no change" curve (e.g. variety vs cost performance). Reaching a market point beyond it means overcoming the trade-off.',
+    when: 'When the market wants a position the company cannot reach with what it has.',
+    trap: 'Overcoming a trade-off needs change: agree on what, how, who and the resources. The knowledge frontier (sector curve) limits everyone.' } },
+  { id: 'service', x: 140, y: 535, w: 150, label: ['Customer', 'satisfaction'], info: {
+    def: 'Customer satisfaction (value) = Outcome + Experience, compared with Price + Acquisition cost. Satisfaction = perception vs expectation (delighted / zone of tolerance / dissatisfied).',
+    when: 'Service cases (Shouldice!).',
+    trap: 'When the outcome is a commodity, the experience becomes the differentiator.' } },
+  { id: 'align', x: 500, y: 105, w: 170, label: ['Alignment', '(reconciliation)'], info: {
+    def: 'Desired performance (from the market) and achievable performance (from operations levers) must meet. Misalignment shows up as problems: in the HQ case, as inventory.',
+    when: 'Diagnosing a company that looks profitable but isn\'t (HQ) or a proposal that mixes markets (Ontario).',
+    trap: 'Inventories are an indicator of problems, not just an asset.' } },
+  { id: 'fobo', x: 500, y: 470, w: 210, label: ['Service operations', 'FO/BO · volume–variety'], info: {
+    def: 'Five service traits: intangibility, customer participation, simultaneity, perishability, heterogeneity. Front office (experience) vs back office (outcome). Volume–variety matrix: professional services, professional service shops, mass service shops, mass services.',
+    when: 'Classifying a service and checking internal coherence of levers and external coherence with the value offered.',
+    trap: 'Centralising back office gives efficiency and scale but risks a gap with front office, longer lead times and rigidity.' } },
+  { id: 'struct', x: 860, y: 70, w: 160, label: ['Structural levers', '(hardware)'], info: {
+    def: 'Overall capacity, its division and location · strategic make or buy · process technology and equipment · automation level · plant configuration (volume–variety: job shop … line) · supply chain configuration (e.g. distribution channel).',
+    trap: 'Expensive and slow to change: decided rarely.' } },
+  { id: 'infra', x: 860, y: 150, w: 185, label: ['Infrastructural levers', '(software)'], info: {
+    def: 'Competences and their management · responsibility allocation · team vs individuals · management by objectives vs by procedures · integration of functions · incentive system · information flows between functions and levels.',
+    trap: 'People forget these, but they decide whether the hardware works (HQ: procedures and low shop-floor skill could not support a high-variety market).' } },
+  { id: 'deliv', x: 860, y: 230, w: 185, label: ['Delivery management', 'levers'], info: {
+    def: 'Planning and control system · how to meet demand (MTS, ATO, MTO) · how to make the product (batch vs order size) · supply chain coordination · maintenance · continuous improvement.',
+    trap: 'In the HQ case: forecast-driven MTS in batches fit the old market, scheduling-driven MTO fit the new one.' } },
+  { id: 'cap', x: 860, y: 330, w: 160, label: ['Capacity strategy'], info: {
+    def: 'Overall level, timing and magnitude of change, attention to the transient. Lead, lag or smoothing (with inventory); filling products; outsourcing.',
+    formula: 'Factors: economies of scale, uncertainty of demand, cost structure of increments, flexibility, consequences of over/under supply.',
+    when: 'Capacity questions; also when a case proposes to "fill" capacity.',
+    trap: 'Smaller increments let you follow demand; bigger ones give economies of scale. Lead = always spare capacity but higher unit cost.' } },
+  { id: 'var', x: 860, y: 430, w: 160, label: ['Variability', '& uncertainty'], info: {
+    def: '<b>Variability</b>: actual demand vs its average. <b>Uncertainty</b>: actual demand vs forecast. Variability (total) = pure variability + uncertainty.',
+    formula: 'Pure variability: decouple (inventory downstream, pre-shop pool upstream), manage capacity, manage demand. Uncertainty: extra decoupling, capacity buffer, manage delivery delays, + attack the causes.',
+    when: 'Any demand-fluctuation question.',
+    trap: '20% of products generate 80% of variability: if you cannot remove it, isolate it. In services, manage it at the front office with competence and discretion, not command and control.' } },
+  { id: 'cases', x: 860, y: 530, w: 200, label: ['Cases: HQ · Shouldice', '· Ontario'], info: {
+    def: '<b>HQ</b>: injection moulder loses its main customer, moves to high-quality homeware without changing operations; inventory hides the misalignment. <b>Shouldice</b>: focused hernia hospital; every lever supports the value proposition. <b>Ontario Packaging</b>: laminator investment justified on cost payback, team wants to fill capacity with a price-driven product.',
+    when: 'Levels 4, 7 and 8 of this world.' } },
+];
+const EDGES = [['hub','levels'],['hub','emerg'],['hub','voice'],['hub','ow'],['hub','prio'],['hub','trade'],['hub','service'],['hub','align'],['hub','fobo'],['hub','struct'],['hub','infra'],['hub','deliv'],['hub','cap'],['hub','var'],['hub','cases'],['voice','ow'],['align','struct']];
+
+/* =================== LEVELS =================== */
+const LEVELS = [
+  { id: 'map', short: 'Map', title: 'Concept map', build: buildMap },
+  { id: 'l1', short: 'L1', title: 'Strategy and the voice of the customer', build: buildL1 },
+  { id: 'l2', short: 'L2', title: 'Order winners and qualifiers', build: buildL2 },
+  { id: 'l3', short: 'L3', title: 'Strategic levers and alignment', build: buildL3 },
+  { id: 'l4', short: 'L4', title: 'Service operations (and Shouldice)', build: buildL4 },
+  { id: 'l5', short: 'L5', title: 'Strategic capacity management', build: buildL5 },
+  { id: 'l6', short: 'L6', title: 'Variability and uncertainty', build: buildL6 },
+  { id: 'l7', short: 'L7', title: 'Case: HQ Injection Moulding', build: buildL7 },
+  { id: 'l8', short: 'L8', title: 'Case: Ontario Packaging', build: buildL8 },
+  { id: 'lab', short: 'Lab', title: 'What-if lab: capacity planner', build: buildLab },
+];
+const nav = document.getElementById('nav'), stage = document.getElementById('stage');
+let current = 'map';
+
+function refreshNav() {
+  const ws = OG.worldState(W); nav.innerHTML = '';
+  LEVELS.forEach(L => {
+    const done = ws.levels[L.id];
+    nav.append(el('button', { type: 'button', class: (L.id === current ? 'on ' : '') + (done ? 'done' : ''), onclick: () => go(L.id) }, L.short + (done ? ' ' + '★'.repeat(done.stars) : '')));
+  });
+  const st = Object.values(ws.levels).reduce((s, x) => s + x.stars, 0);
+  document.getElementById('starPill').textContent = '★ ' + st + ' / 24';
+}
+function go(id, fresh) {
+  current = id; const L = LEVELS.find(x => x.id === id);
+  stage.innerHTML = ''; refreshNav();
+  const panel = el('section', { class: 'panel stack' });
+  const done = OG.worldState(W).levels[id];
+  panel.append(el('div', { class: 'lvhead' }, el('h2', null, (L.short.startsWith('L') && L.short !== 'Lab' ? 'Level ' + L.short.slice(1) + ' · ' : '') + L.title), done ? el('span', { class: 'stars' }, '★'.repeat(done.stars) + '☆'.repeat(3 - done.stars)) : null));
+  stage.append(panel);
+  L.build(panel, !!done || !!fresh);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+}
+function level(id, panel) {
+  return new OG.Level(W, id, ({ score, max, stars }) => {
+    refreshNav();
+    const idx = LEVELS.findIndex(x => x.id === id); const next = LEVELS[idx + 1];
+    panel.append(el('div', { class: 'done-banner' },
+      el('div', null, el('div', { class: 'stars' }, '★'.repeat(stars) + '☆'.repeat(3 - stars)), el('span', { class: 'small muted' }, `Level score ${score} / ${max}. 2 points for right first time, 1 after a hint.`)),
+      el('div', { class: 'row' }, el('button', { class: 'btn small', onclick: () => go(id, true) }, 'Replay (new mix)'), next ? el('button', { class: 'btn small primary', onclick: () => go(next.id) }, 'Next: ' + next.title + ' →') : el('a', { class: 'btn small primary', href: 'index.html' }, 'Back to the worlds'))));
+  });
+}
+
+/* ---------- Map ---------- */
+function buildMap(p) {
+  p.append(el('p', { class: 'muted small' }, 'Click every box. Each one gives the definition, the formula or framework, when to use it and the usual exam trap. Boxes you have opened turn green.'));
+  const mapBox = el('div', { class: 'cmap', style: 'padding:0' });
+  const info = el('div', { class: 'panel cinfo', 'aria-live': 'polite' }, el('p', { class: 'muted' }, 'Pick a concept on the map.'));
+  const cnt = el('p', { class: 'small mono muted' });
+  p.append(mapBox, info, el('div', { class: 'row', style: 'justify-content:space-between' }, cnt, el('button', { class: 'btn primary', onclick: () => go('l1') }, 'Start Level 1 →')));
+  mapBox.addEventListener('click', () => { if (matchMedia('(max-width:820px)').matches) info.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+  OG.conceptMap(mapBox, { world: W, nodes: NODES, edges: EDGES, width: 1000, height: 580, infoEl: info,
+    onSeen: (n, tot) => { cnt.textContent = `${n} / ${tot} concepts opened`; } });
+}
+
+/* ---------- L1 ---------- */
+function buildL1(p) {
+  const L = level('l1', p);
+  OG.mcq(L, p, { topic: 'Strategy levels', prompt: 'A board decides to put more money into the coffee machine business and less into kettles. At which strategic level is this decision?',
+    options: [{ t: 'Corporate', ok: true, why: 'Resource allocation between different businesses and products is corporate strategy.' },
+      { t: 'Business unit', why: 'The business unit level answers "what does the market need and how do we compete?".' },
+      { t: 'Functional', why: 'Functional strategy supports the business in satisfying market needs.' }] });
+  OG.mcq(L, p, { topic: 'Strategy levels', prompt: 'In the course\'s <b>innovative approach</b>, how do functional strategies (Operations, Marketing, Finance) relate to the business unit strategy?',
+    options: [{ t: 'Functional VPs communicate and interact to define the BU and corporate strategy: integration and bi-direction.', ok: true, why: 'That is the slide\'s message: not independent, not sequential.' },
+      { t: 'They follow from the BU strategy, one after the other.', why: 'That is the traditional top-down approach the course criticises.' },
+      { t: 'Each function sets its own strategy independently to stay focused.', why: 'Functions cannot be independent of each other.' }] });
+  OG.mcq(L, p, { topic: 'Deliberate vs emergent', prompt: 'Why does the course say a <b>deliberate</b> strategy is still needed, even if part of the realized strategy will be emergent?',
+    options: [{ t: 'A sustainable advantage comes from many small good choices over time, and those need a clear line.', ok: true, why: 'Exactly: rarely one excellent critical choice, rather many small good ones.' },
+      { t: 'Because emergent strategies are always worse than planned ones.', why: 'No: in turbulent environments emergent strategy is necessary.' },
+      { t: 'Because the intended strategy is always fully realized.', why: 'Part of the intended strategy is non-realized.' }] });
+  OG.sorter(L, p, { topic: 'Five performance dimensions', prompt: 'Sort what customers ask for into the five performance dimensions.',
+    buckets: [{ id: 'T', name: 'Time' }, { id: 'P', name: 'Price' }, { id: 'Q', name: 'Quality' }, { id: 'F', name: 'Flexibility' }, { id: 'S', name: 'Service' }],
+    items: shuffle([
+      { t: 'Time to formulate the offer', b: 'T' }, { t: 'Delivery reliability (timeliness)', b: 'T' }, { t: 'Time to confirm the order', b: 'T' },
+      { t: 'Cost of maintenance', b: 'P', why: 'price includes the whole life: usage, maintenance, upgrade, disposal' }, { t: 'Disposal cost', b: 'P', why: 'part of the total price for the customer' },
+      { t: 'Design specifications', b: 'Q' }, { t: 'Conformance (seen only in the field)', b: 'Q' },
+      { t: 'Variety of the range', b: 'F' }, { t: 'Plan changes accepted late', b: 'F', why: 'plan flexibility' }, { t: 'Customisation', b: 'F' },
+      { t: 'Goods available at the warehouse (MTS)', b: 'S', why: 'delivery service in make-to-stock' }, { t: 'After-sale support and training', b: 'S' },
+    ]).slice(0, 10),
+    solution: 'Time: offer, confirmation, delivery speed, reliability. Price: purchase, usage, maintenance, upgrade, disposal. Quality: design + conformance. Flexibility: product, customisation, variety, plan. Service: availability (MTS), training, technological improvement, after-sale. You cannot max all five: align operations with the market.' });
+}
+
+/* ---------- L2 ---------- */
+function curveSvg(kind) {
+  const c = 'var(--accent)';
+  const paths = { ow: 'M10,70 C40,66 70,40 130,12', q: 'M10,70 L70,70 L72,22 L130,22', qq: 'M10,70 L66,70 C70,20 72,18 130,18' };
+  return `<svg class="mini" width="150" height="86" viewBox="0 0 140 86" aria-label="orders vs performance"><line x1="10" y1="72" x2="134" y2="72" stroke="var(--line)"/><line x1="10" y1="72" x2="10" y2="4" stroke="var(--line)"/><path d="${paths[kind]}" fill="none" stroke="${c}" stroke-width="2.5"/><text x="70" y="84" font-size="8" text-anchor="middle" fill="var(--muted)">performance →</text><text x="13" y="10" font-size="8" fill="var(--muted)">orders</text></svg>`;
+}
+function buildL2(p, fresh) {
+  const L = level('l2', p);
+  const yrs = fresh ? pick([['speed', 'flexibility'], ['speed', 'flexibility']]) : null;
+  OG.mcq(L, p, { topic: 'OW vs qualifier', prompt: 'Orders as a function of performance look like this: ' + curveSvg('ow') + '<br>What is this criterion?',
+    options: [{ t: 'Order winner', ok: true, why: 'More performance keeps bringing more orders.' }, { t: 'Qualifier', why: 'A qualifier is a step: below the threshold you are out, above it nothing more.' }, { t: 'Not relevant', why: 'It clearly moves orders.' }] });
+  OG.mcq(L, p, { topic: 'OW vs qualifier', prompt: 'And this one? ' + curveSvg('q') + '<br>Your plant is already well above the step. Marketing asks you to improve this performance further. What do you answer?',
+    options: [{ t: 'No extra orders will come: it is a qualifier and we are above the threshold. Put the effort on an order winner.', ok: true, why: 'Non-linearity: past the threshold a qualifier wins nothing.' },
+      { t: 'Yes, every improvement brings orders.', why: 'That is the order-winner curve, not this one.' },
+      { t: 'Yes, because qualifiers carry the most points in the 100-point distribution.', why: 'Qualifiers get a Q, not points: the 100 points are split among order winners.' }] });
+  // evolution in time (slide table)
+  p.append(el('div', { class: 'tbl' }, el('table', { html: `<thead><tr><th>Performance</th><th>Year 1</th><th>3 years</th></tr></thead><tbody>
+    <tr><td>Delivery speed</td><td>35</td><td class="q">Q</td></tr><tr><td>Delivery reliability</td><td class="q">Q</td><td class="q">Q</td></tr>
+    <tr><td>Price (cost)</td><td>10</td><td>30</td></tr><tr><td>Quality</td><td>35</td><td>30</td></tr>
+    <tr><td>Flexibility</td><td>20</td><td class="q">Q</td></tr><tr><td>Service</td><td class="q">Q</td><td>40</td></tr></tbody>` })));
+  OG.mcq(L, p, { topic: 'Evolution in time', prompt: 'The table (from the lesson) shows a customer panel\'s 100 points now and in 3 years. Which criteria go from <b>order winner to qualifier</b>?',
+    options: [{ t: 'Delivery speed and flexibility', ok: true, why: 'Both had points in year 1 and become Q: competitors caught up, so they are now just the entry ticket.' }, { t: 'Service and price', why: 'These gain points: service goes from Q to 40, price from 10 to 30.' }, { t: 'Delivery reliability', why: 'It is a qualifier in both periods.' }, { t: 'Quality', why: 'It stays an order winner (35 → 30).' }] });
+  OG.mcq(L, p, { topic: 'Evolution in time', prompt: 'Same table: what should Operations start preparing now?',
+    options: [{ t: 'Service capability and cost reduction, while keeping speed and flexibility at the threshold.', ok: true, why: 'Service jumps to 40 points and price triples; speed and flexibility only need to stay above the step.' },
+      { t: 'Even faster delivery, because it had 35 points.', why: 'In 3 years speed is only a qualifier.' },
+      { t: 'Nothing: the table is the customer\'s problem.', why: 'Market driven or company driven: Operations must anticipate it.' }] });
+  OG.sorter(L, p, { topic: 'Priorities', prompt: 'Put the four criteria for <b>intervention priority</b> in the course\'s order (first → fourth).',
+    buckets: [{ id: '1', name: '1st' }, { id: '2', name: '2nd' }, { id: '3', name: '3rd' }, { id: '4', name: '4th' }],
+    items: [{ t: 'Importance (for the customer)', b: '1' }, { t: 'Distance (gap to target)', b: '2' }, { t: 'Competitors', b: '3' }, { t: 'Difficulties', b: '4' }],
+    solution: 'Importance → distance → competitors → difficulties. Then use the project selection matrix (impact vs effort): start with high impact, low effort.' });
+  OG.mcq(L, p, { topic: 'OW vs qualifier', prompt: 'How does the course say you should find out which criteria are order winners and qualifiers?',
+    options: [{ t: 'Pick representative customers and significant orders; interview, rank, and let them distribute 100 points. Expect surprises once you quantify.', ok: true },
+      { t: 'Ask the sales director, who knows the customers best.', why: 'One internal opinion is exactly what produces surprises later.' },
+      { t: 'Benchmark the market leader and copy its strengths.', why: 'Competitors matter for priority, but order winners come from customers and orders.' }] });
+}
+
+/* ---------- L3 ---------- */
+function buildL3(p) {
+  const L = level('l3', p);
+  OG.sorter(L, p, { topic: 'Strategic levers', prompt: 'Sort these decisions into the three families of strategic levers.',
+    buckets: [{ id: 'S', name: 'Structural design', desc: 'hardware' }, { id: 'I', name: 'Infrastructural design', desc: 'software' }, { id: 'D', name: 'Delivery management', desc: 'how demand is served day to day' }],
+    items: shuffle([
+      { t: 'Build a second plant in Poland', b: 'S', why: 'capacity, its division and location' }, { t: 'Outsource painting for good', b: 'S', why: 'strategic make or buy' },
+      { t: 'Robotise the welding cell', b: 'S', why: 'automation level' }, { t: 'Switch from job shop to an assembly line', b: 'S', why: 'plant configuration' },
+      { t: 'Sell through specialist shops instead of supermarkets', b: 'S', why: 'supply chain configuration' },
+      { t: 'Bonus tied to delivery reliability', b: 'I', why: 'incentive system' }, { t: 'Multifunctional teams instead of individual jobs', b: 'I' },
+      { t: 'Manage by objectives, not by procedures', b: 'I' }, { t: 'Co-locate design and manufacturing engineers', b: 'I', why: 'functions integration' },
+      { t: 'Move from make-to-stock to make-to-order', b: 'D', why: 'how to meet demand' }, { t: 'New planning and scheduling system', b: 'D' },
+      { t: 'Total productive maintenance programme', b: 'D', why: 'maintenance management' }, { t: 'Share the production plan with suppliers on a portal', b: 'D', why: 'supply chain coordination' },
+    ]).slice(0, 11),
+    solution: 'Structural: capacity and location, make/buy, process technology, automation, plant configuration, supply chain configuration. Infrastructural: competences, responsibility, team vs individual, objectives vs procedures, integration of functions, incentives, information flows. Delivery management: planning and control, MTS/ATO/MTO, batch vs order size, supply chain coordination, maintenance, continuous improvement.' });
+  OG.mcq(L, p, { topic: 'Alignment', prompt: 'Market analysis says customers want delivery speed; Operations says that with its levers it can achieve only average speed. What does the framework call the step that closes this?',
+    options: [{ t: 'Reconciliation of desired and achievable performance (objectives alignment)', ok: true, why: 'Either change the levers to raise achievable performance, or revise the market positioning.' },
+      { t: 'Emergent strategy', why: 'That is about strategies that were not planned.' }, { t: 'Order winner analysis', why: 'That was the input that produced the desired performance.' }] });
+  OG.mcq(L, p, { topic: 'Trade-offs', prompt: 'Company A sits on its "no change" curve between variety and cost performance. The market wants a point A′ with more variety <i>and</i> better cost, beyond the curve. What is the course\'s answer?',
+    options: [{ t: 'Moving along the curve cannot reach A′. Overcoming the trade-off needs change: agree on what, how, who and the resources.', ok: true },
+      { t: 'Push harder on cost efficiency and variety will follow.', why: 'On the current curve more of one costs some of the other.' },
+      { t: 'A′ is beyond the knowledge frontier, so it is impossible for anyone.', why: 'Not necessarily: the knowledge (sector) frontier is further out than the company\'s own curve.' }] });
+  OG.mcq(L, p, { topic: 'Plant configuration', prompt: 'On the volume–variety plane of production systems, which plant type fits <b>high volume, very low variety</b>?',
+    options: [{ t: 'Line / continuous flow', ok: true }, { t: 'Job shop', why: 'Job shops are for low volume, high variety.' }, { t: 'Project', why: 'One-off, unique products.' }, { t: 'Batch', why: 'Batch is the middle of the diagonal.' }] });
+}
+
+/* ---------- L4 ---------- */
+function buildL4(p) {
+  const L = level('l4', p);
+  OG.sorter(L, p, { topic: 'Service characteristics', prompt: 'Match each consequence to the service characteristic that causes it.',
+    buckets: [{ id: 'int', name: 'Intangibility' }, { id: 'par', name: 'Customer participation' }, { id: 'sim', name: 'Simultaneity' }, { id: 'per', name: 'Perishability' }, { id: 'het', name: 'Heterogeneity' }],
+    items: [{ t: 'Reputation and creative advertising matter a lot', b: 'int' }, { t: 'Facility design and co-production opportunities', b: 'par' },
+      { t: 'Real-time feedback; every interaction shapes perceived quality', b: 'sim' }, { t: 'An empty seat today is lost forever: match supply and demand', b: 'per' },
+      { t: 'Each customer brings variety and variability into the process', b: 'het' }],
+    solution: 'Intangibility → reputation/advertising. Participation → facility design, co-production. Simultaneity → real-time feedback, interaction = quality perception. Perishability → no inventory, idle capacity is lost, matching supply with demand is critical. Heterogeneity → variety and variability from customers.' });
+  OG.sorter(L, p, { topic: 'Volume–variety matrix', prompt: 'Place each service in the volume–variety matrix (volume = customers processed by a typical unit per day).',
+    buckets: [{ id: 'pro', name: 'Professional services', desc: 'low volume, high variety, front office' }, { id: 'pss', name: 'Professional service shop' }, { id: 'mss', name: 'Mass service shop' }, { id: 'mass', name: 'Mass services', desc: 'high volume, low variety, back room' }],
+    items: [{ t: 'Boutique strategy consultant', b: 'pro' }, { t: 'Family lawyer', b: 'pro' }, { t: 'Large audit firm with a house style and junior roles', b: 'pss', why: 'professionals scaled up: standardised knowledge, semi-professional roles' },
+      { t: 'Retail bank branch offering many products', b: 'mss', why: 'mass service broadening its offer' }, { t: 'Department store with advisers', b: 'mss' },
+      { t: 'Metro / urban rail', b: 'mass' }, { t: 'Parcel sorting hub', b: 'mass' }],
+    solution: 'Professional services: few customers per unit, long contact, discretion, competences are the asset. Professional service shops: professionals growing in size, efficiency without losing customisation, house style, less discretion. Mass service shops: mass services broadening the mix, more front-office discretion. Mass services: standardised, short interaction, productivity and conformance, automation.' });
+  OG.sorter(L, p, { topic: 'Centralisation', prompt: 'A bank decouples back-office work from its branches and centralises it. Sort the effects.',
+    buckets: [{ id: 'pro', name: 'Pro' }, { id: 'con', name: 'Con' }],
+    items: [{ t: 'No interruptions from customers', b: 'pro' }, { t: 'Faster descent along the experience curve', b: 'pro' }, { t: 'Economies of scale and automation', b: 'pro' }, { t: 'Lower volume variability', b: 'pro' }, { t: 'Lower manpower cost', b: 'pro' },
+      { t: 'Possible gap with the front office', b: 'con' }, { t: 'Longer lead times', b: 'con' }, { t: 'Greater rigidity', b: 'con' }, { t: 'Activities overlap', b: 'con' }] });
+  OG.mcq(L, p, { topic: 'Customer satisfaction', prompt: 'Two cinemas show the same films at the same price. One of them gains customers. According to the course, where does the difference most likely come from?',
+    options: [{ t: 'The experience: when the outcome is a commodity, attention shifts to the experience.', ok: true, why: 'Satisfaction = outcome + experience, compared with price + acquisition cost.' },
+      { t: 'The outcome, since that is all that counts.', why: 'Same films = same outcome.' }, { t: 'The back office.', why: 'A cinema is front-office oriented: the experience part is very strong.' }] });
+  p.append(el('div', { class: 'case', html: '<p><b>Shouldice Hospital</b> (case text from HBS; questions from the course). A hospital near Toronto that only repairs one kind of external hernia, with its own surgical method, short stays, very low recurrence and a strong community atmosphere among patients.</p>' }));
+  OG.reflect(L, p, { topic: 'Shouldice', unofficial: true, label: 'Shouldice · open answer', prompt: 'What is Shouldice\'s <b>value proposition</b>, and give one structural, one infrastructural and one daily-management choice that supports it (say which part of the value proposition each one supports).',
+    model: '<p><b>Value proposition:</b> a hernia repair with outstanding outcome (very low recurrence, quick recovery) and a pleasant, social experience, at a lower total cost than a general hospital.</p><ul><li><b>Structural:</b> focus on a single operation (hernia only) and a building designed for walking: no phones/TVs in rooms, stairs and common areas push early ambulation → faster recovery (outcome) and community (experience); small dedicated capacity sized to a steady flow.</li><li><b>Infrastructural:</b> surgeons who only do this procedure (learning curve, conformance), salaried rather than per-operation, nurses and staff with broad roles; culture of teamwork.</li><li><b>Daily management:</b> patients pre-screened with a questionnaire (only suitable cases, controlled variability), scheduled admissions (demand managed through a reservation system), patients participate (shave themselves, walk to the theatre) → customer participation also adds capacity.</li></ul><p class="small muted">Unofficial model answer: the course gives the questions, not a solution.</p>' });
+}
+
+/* ---------- L5 ---------- */
+function buildL5(p, fresh) {
+  const L = level('l5', p);
+  OG.sorter(L, p, { topic: 'Lead vs lag', prompt: 'Sort the pros and cons of the two timing strategies.',
+    buckets: [{ id: 'lp', name: 'Lead: pro' }, { id: 'lc', name: 'Lead: con' }, { id: 'gp', name: 'Lag: pro' }, { id: 'gc', name: 'Lag: con' }],
+    items: [{ t: 'Always spare capacity for opportunities', b: 'lp' }, { t: 'Better delivery reliability', b: 'lp' }, { t: 'Lower impact from underestimating demand', b: 'lp' },
+      { t: 'Higher production unit cost', b: 'lc' }, { t: 'Cash goes out early', b: 'lc' }, { t: 'Higher impact from overestimating demand', b: 'lc' },
+      { t: 'High plant utilisation', b: 'gp' }, { t: 'Low production cost', b: 'gp' },
+      { t: 'Longer response time', b: 'gc' }, { t: 'Lower delivery reliability', b: 'gc' }],
+    solution: 'Lead: spare capacity, faster response, better reliability, less exposed to under-estimates; but higher unit cost, early cash outflow, exposed to over-estimates. Lag: high utilisation and low cost, less exposed to over-estimates; but slower response and lower reliability.' });
+  OG.mcq(L, p, { topic: 'Smoothing & filling', prompt: 'What does "smoothing with inventory" mean in capacity strategy?',
+    options: [{ t: 'Use the excess capacity of low-demand periods to build stock that supplies the periods where demand exceeds capacity.', ok: true },
+      { t: 'Add capacity in small increments so it follows demand.', why: 'That is about the size of increments.' },
+      { t: 'Run other products in the idle periods.', why: 'Those are filling products.' }] });
+  OG.mcq(L, p, { topic: 'Smoothing & filling', prompt: 'A plant uses <b>filling products</b> in its idle periods. What does the course say this implies?',
+    options: [{ t: 'It is like modifying demand: not all products are equal, and you must know which ones to sacrifice when capacity is short.', ok: true },
+      { t: 'Filling products should be priced like the core range.', why: 'The course does not say this; the point is about priority when capacity is short.' },
+      { t: 'It removes the need to plan capacity.', why: 'No, it is one of the ways of managing it.' }] });
+  // numeric: increments
+  const cap0 = fresh ? rnd(800, 1600, 200) : 1200, target = fresh ? cap0 + rnd(700, 1500, 100) : 2300;
+  const n4 = Math.ceil((target - cap0) / 400), n8 = Math.ceil((target - cap0) / 800);
+  const idle4 = cap0 + n4 * 400 - target, idle8 = cap0 + n8 * 800 - target;
+  p.append(el('div', { class: 'case', html: `<p>Capacity today: <b>${fmt(cap0)} units/week</b>. Forecast demand at the end of the life-cycle growth: <b>${fmt(target)} units/week</b>. You can add plants of <b>400</b> or <b>800</b> units/week, and you want to cover the forecast fully (a leading policy).</p>` }));
+  OG.numQ(L, p, { topic: 'Size of increments', unofficial: true, prompt: 'How many <b>400-unit</b> increments do you need?', answer: n4, abs: 0, dp: 0, unit: 'plants', hint: 'Gap to cover ÷ plant size, rounded <b>up</b>.',
+    solution: `<div class="formula">n = ⌈(${fmt(target)} − ${fmt(cap0)}) / 400⌉ = ⌈${fmt((target - cap0) / 400, 2)}⌉ = ${n4}</div>` });
+  OG.numQ(L, p, { topic: 'Size of increments', unofficial: true, prompt: 'With <b>800-unit</b> plants instead, how much capacity is idle once demand reaches the forecast?', answer: idle8, abs: 0, dp: 0, unit: 'units/week',
+    hint: `First the number of 800-unit plants (round up), then capacity − demand.`,
+    solution: `<div class="formula">n = ⌈${fmt(target - cap0)} / 800⌉ = ${n8} → capacity ${fmt(cap0 + n8 * 800)} → idle = ${fmt(cap0 + n8 * 800)} − ${fmt(target)} = ${fmt(idle8)}</div><p>With 400-unit plants the idle capacity would be ${fmt(idle4)}. Smaller increments follow demand more closely and can be adjusted if demand changes; bigger ones give economies of scale. Also weigh: demand uncertainty (life-cycle stage), financing, over/under-utilisation costs, outsourcing.</p>` });
+  OG.mcq(L, p, { topic: 'Timing of change', prompt: 'A capacity increment comes on stream <b>late</b> and actual demand runs on the <b>upper</b> bound of the forecast. What happens?',
+    options: [{ t: 'A gap where demand exceeds capacity: lost sales or long delays.', ok: true, why: 'This is the slide\'s case (b). Case (a), early capacity with demand on the lower bound, gives idle capacity instead.' },
+      { t: 'Idle capacity and high unit cost.', why: 'That is case (a): early capacity with low demand.' }, { t: 'Nothing, lead time absorbs it.', why: 'The planned lead time is exactly what went wrong.' }] });
+  OG.mcq(L, p, { topic: 'Transient', prompt: 'Why does the course insist on paying "attention to the transient" when capacity changes?',
+    options: [{ t: 'You cannot get all the benefits at once; performance during the transition can be permanently damaged, so plan it (WBS, project plan) or postpone if conditions are not right.', ok: true },
+      { t: 'Because the transient determines the economies of scale.', why: 'Economies of scale depend on size, not on the transition.' },
+      { t: 'Because during the transient demand always drops.', why: 'Nothing says demand drops.' }] });
+}
+
+/* ---------- L6 ---------- */
+function buildL6(p, fresh) {
+  const L = level('l6', p);
+  OG.mcq(L, p, { topic: 'Variability vs uncertainty', prompt: 'Which definition is the course\'s?',
+    options: [{ t: 'Variability: actual demand vs its average. Uncertainty: actual demand vs the forecast.', ok: true },
+      { t: 'Variability: actual vs forecast. Uncertainty: actual vs average.', why: 'Swapped.' },
+      { t: 'They are synonyms.', why: 'The course splits variation into pure variability and uncertainty.' }] });
+  const avg = fresh ? rnd(900, 1400, 50) : 1200, fc = fresh ? avg + rnd(300, 800, 50) : 1800, act = fresh ? fc + pick([-1, 1]) * rnd(50, 250, 10) : 1950;
+  p.append(el('div', { class: 'case', html: `<p>A call centre receives on average <b>${fmt(avg)}</b> calls per hour over the day. For 10:00 the forecast is <b>${fmt(fc)}</b>; the actual figure turns out to be <b>${fmt(act)}</b>.</p>` }));
+  OG.numQ(L, p, { topic: 'Variability vs uncertainty', unofficial: true, prompt: 'How large is the <b>uncertainty</b> at 10:00 (actual − forecast)?', answer: act - fc, abs: 0, dp: 0, unit: 'calls/h', hint: 'Uncertainty compares the actual value with the forecast, not with the average.',
+    solution: `<div class="formula">uncertainty = ${fmt(act)} − ${fmt(fc)} = ${fmt(act - fc)}</div>` });
+  OG.numQ(L, p, { topic: 'Variability vs uncertainty', unofficial: true, prompt: 'And the <b>pure variability</b> (the part you could foresee: forecast − average)?', answer: fc - avg, abs: 0, dp: 0, unit: 'calls/h', hint: 'Total variability (actual − average) = pure variability + uncertainty.',
+    solution: `<div class="formula">total variability = ${fmt(act)} − ${fmt(avg)} = ${fmt(act - avg)}<br>pure variability = ${fmt(fc)} − ${fmt(avg)} = ${fmt(fc - avg)}<br>check: ${fmt(fc - avg)} + (${fmt(act - fc)}) = ${fmt(act - avg)}</div><p>High pure variability with low uncertainty is very manageable: you know it is coming.</p>` });
+  OG.sorter(L, p, { topic: 'Coping with pure variability', prompt: 'Sort the actions into the three ways of coping with pure variability.',
+    buckets: [{ id: 'dec', name: 'Decoupling (buffering)' }, { id: 'cap', name: 'Managing capacity' }, { id: 'dem', name: 'Managing demand' }],
+    items: [{ t: 'Finished-goods inventory (MTS)', b: 'dec' }, { t: 'Pre-shop pool of orders (MTO, services)', b: 'dec' },
+      { t: 'Part-time employees', b: 'cap' }, { t: 'Cross-trained staff', b: 'cap' }, { t: 'Shift scheduling', b: 'cap' }, { t: 'More customer participation', b: 'cap', why: 'more demand brings more "capacity"' }, { t: 'Lend aircraft to another airline off-season', b: 'cap', why: 'capacity sharing' },
+      { t: 'Cheaper train tickets off-peak', b: 'dem', why: 'price incentives' }, { t: 'Reservation / appointment system', b: 'dem' }, { t: 'Complementary services for the low season', b: 'dem' }],
+    solution: 'Decoupling: inventory downstream, pre-shop pool upstream. Capacity: part-time, cross-training, shifts, customer participation, capacity sharing, adaptable offer. Demand: segmenting demand, reservation system, price incentives, complementary services, promoting demand in low season. Watch the critical aspects: flexibility (time, cost), minimum size and duration of a change, how early demand is known.' });
+  OG.sorter(L, p, { topic: 'Pre-shop pool', prompt: 'A pre-shop pool regulates release to the shop. Which actions belong to which situation?',
+    buckets: [{ id: 'up', name: 'Pool above upper limit' }, { id: 'lo', name: 'Pool below lower limit' }],
+    items: [{ t: 'Decrease order intake', b: 'up' }, { t: 'Overtime to raise the release rate', b: 'up' }, { t: 'Promise longer delivery dates', b: 'up' },
+      { t: 'Advertise to foster sales', b: 'lo' }, { t: 'Close one day to reduce capacity', b: 'lo' }, { t: 'Promise shorter delivery dates', b: 'lo' }] });
+  const inv = fresh ? rnd(6, 20, 1) * 1000 : 10000, u = fresh ? pick([.05, .08, .1, .12, .15, .2]) : .1;
+  const capB = fresh ? rnd(8, 16, 1) * 1000 : 12000;
+  OG.numQ(L, p, { topic: 'Coping with uncertainty', prompt: `Finished-goods stock was sized at <b>${fmt(inv)}</b> units to absorb pure variability. The variability forecast itself has <b>${pct(u)}</b> uncertainty. What stock do you hold with <b>additional decoupling</b>?`, answer: inv * (1 + u), dp: 0, unit: 'units', hint: 'Increase the decoupling by the uncertainty percentage.',
+    solution: `<div class="formula">${fmt(inv)} × (1 + ${pct(u)}) = ${fmt(inv * (1 + u))}</div><p>Same logic as the lesson\'s example (10,000 → 11,000 with 10% uncertainty).</p>` });
+  OG.numQ(L, p, { topic: 'Coping with uncertainty', prompt: `A capacity of <b>${fmt(capB)}</b> was sized to absorb pure variability. With <b>${pct(u)}</b> forecast uncertainty, what capacity do you set as a <b>capacity buffer</b>?`, answer: capB * (1 + u), dp: 0, unit: 'units', hint: 'Same idea, applied to capacity instead of stock.',
+    solution: `<div class="formula">${fmt(capB)} × (1 + ${pct(u)}) = ${fmt(capB * (1 + u))}</div><p>Lesson example: 12,000 → 13,200 with 10%.</p>` });
+  OG.mcq(L, p, { topic: 'Coping with uncertainty', prompt: 'Besides extra decoupling, a capacity buffer and managing delivery delays, what is the course\'s "+1" strategy against uncertainty?',
+    options: [{ t: 'Attack the causes: analyse deviations from the forecast, understand the phenomenon, and turn uncertainty into (manageable) pure variability.', ok: true },
+      { t: 'Hold even more inventory.', why: 'That is additional decoupling again.' }, { t: 'Switch to a lag capacity strategy.', why: 'Not one of the uncertainty strategies.' }] });
+  OG.mcq(L, p, { topic: 'Variability sources', prompt: '20% of a firm\'s products generate 80% of its demand variability, and it cannot remove it. What does the course suggest?',
+    options: [{ t: 'Isolate it (e.g. a separate line or channel) so it does not disturb the rest.', ok: true }, { t: 'Spread it across all lines to average it out.', why: 'That contaminates the stable 80%.' }, { t: 'Drop those products immediately.', why: 'First try to control it if company-made, limit it short term, reduce it mid term; if not removable, isolate.' }] });
+}
+
+/* ---------- L7: HQ ---------- */
+const HQ_OFF = { sales: [2552, 2872, 4212, 4466, 5810, 5394, 8021], inv: [262, 532, 1029, 1259, 1559, 2243, 2567], npbt: [146, 185, 274, 362, 564, 708, 1050] };
+function hqCalc(d) {
+  const phys = d.sales.map(s => Math.round(s * 0.10));
+  const excess = d.inv.map((v, i) => v - phys[i]);
+  const nonPhys = excess.map((e, i) => i ? e - excess[i - 1] : e);
+  const corr = d.npbt.map((p, i) => p - nonPhys[i]);
+  const ros = corr.map((c, i) => c / d.sales[i]);
+  const idx = corr.map(c => c / corr[0]);
+  return { phys, nonPhys, corr, ros, idx };
+}
+function hqRandom() {
+  const sales = [], inv = [], npbt = []; let s = rnd(2200, 3000, 10), v = s * .1 + rnd(0, 30);
+  for (let i = 0; i < 7; i++) { if (i) s = Math.round(s * (1 + rnd(-8, 45) / 100)); v = Math.round(i ? v + s * .1 * rnd(5, 35) / 100 + rnd(80, 450) : v); const p = Math.round(s * rnd(5, 13) / 100); sales.push(s); inv.push(Math.max(v, Math.round(s * .1) + 5)); npbt.push(p); }
+  return { sales, inv, npbt };
+}
+function buildL7(p, fresh) {
+  const L = level('l7', p);
+  p.append(el('div', { class: 'case', html: `<p>HQ, an injection moulder owned by an appliance group, learns that the group (over 50% of its volume) will phase out its orders within two years. Finding a similar customer is very unlikely. Its own homeware was seen as "plastic first, homeware second" and sold on price against small, nimble firms.</p><p>Management chose to design and sell <b>high-quality homeware ranges</b> where price is not the dominant order winner. Over seven years dozens of new moulds were introduced, with more materials and colours, matched sets, and sales to department stores. Reported profits rose strongly. The CEO, whose contract ends in 3 months, asks for a +50% raise.</p>` }));
+  OG.mcq(L, p, { topic: 'HQ options', prompt: 'Before choosing, the course asks you to list the alternatives <b>with a framework</b>, so you don\'t miss any. Which list is complete?',
+    options: [{ t: 'Same/new product × same/new market (4 combinations) + downsizing, merging, selling, shutting down', ok: true, why: 'Product–market grid plus the exit/size options: that is the list in the discussion.' },
+      { t: 'Find a new big customer, or close', why: 'Too narrow, and the first option is called highly improbable.' },
+      { t: 'Cut costs, raise prices, advertise', why: 'Tactics, not strategic alternatives.' }] });
+  const data = fresh ? hqRandom() : HQ_OFF, c = hqCalc(data);
+  const yrs = ['−7', '−6', '−5', '−4', '−3', '−2', '−1'];
+  p.append(el('p', { class: 'small muted' }, fresh ? 'New numbers (generated). Same method as the official discussion.' : 'Official numbers from the HQ case discussion. Replay the level for generated ones.'));
+  p.append(el('div', { class: 'tbl' }, el('table', { html: `<thead><tr><th>Year</th>${yrs.map(y => `<th>${y}</th>`).join('')}</tr></thead><tbody>
+    <tr><td>Sales</td>${data.sales.map(v => `<td>${fmt(v)}</td>`).join('')}</tr>
+    <tr><td>Inventory</td>${data.inv.map(v => `<td>${fmt(v)}</td>`).join('')}</tr>
+    <tr><td>Net profit before tax</td>${data.npbt.map(v => `<td>${fmt(v)}</td>`).join('')}</tr></tbody>` })));
+  p.append(el('p', { class: 'small' }, 'The course method: a physiological inventory is 10% of sales. Anything above it is suspect (obsolete moulded stock that was counted as an asset, inflating profit).'));
+  const y = fresh ? rnd(2, 5) : 2; // index into years
+  OG.numQ(L, p, { topic: 'HQ inventory correction', label: 'HQ · step 1', prompt: `Physiological inventory in year <b>${yrs[y]}</b>?`, answer: c.phys[y], abs: 1, dp: 0,
+    hint: '10% of that year\'s sales.', solution: `<div class="formula">10% × ${fmt(data.sales[y])} = ${fmt(c.phys[y])}</div>` });
+  OG.numQ(L, p, { topic: 'HQ inventory correction', label: 'HQ · step 2', prompt: `Non-physiological <b>increment</b> of inventory in year <b>${yrs[y]}</b>?`, answer: c.nonPhys[y], abs: 2, dp: 0,
+    hint: 'Excess this year = inventory − physiological. The increment is this year\'s excess minus last year\'s excess.',
+    solution: `<div class="formula">excess ${yrs[y]} = ${fmt(data.inv[y])} − ${fmt(c.phys[y])} = ${fmt(data.inv[y] - c.phys[y])}<br>excess ${yrs[y - 1]} = ${fmt(data.inv[y - 1])} − ${fmt(c.phys[y - 1])} = ${fmt(data.inv[y - 1] - c.phys[y - 1])}<br>increment = ${fmt(c.nonPhys[y])}</div>` });
+  OG.numQ(L, p, { topic: 'HQ inventory correction', label: 'HQ · step 3', prompt: `Net profit <b>corrected by obsolete stock</b> in year <b>${yrs[y]}</b>?`, answer: c.corr[y], abs: 2, dp: 0,
+    hint: 'The increment was booked as an asset but is really a cost: subtract it from the reported profit.',
+    solution: `<div class="formula">${fmt(data.npbt[y])} − ${fmt(c.nonPhys[y])} = ${fmt(c.corr[y])}</div>` });
+  const y2 = 6;
+  OG.numQ(L, p, { topic: 'HQ inventory correction', label: 'HQ · step 4', prompt: `Corrected ROS in year <b>${yrs[y2]}</b> (corrected profit ÷ sales), in %?`, answer: c.ros[y2] * 100, abs: 0.6, dp: 1, unit: '%',
+    hint: 'Do steps 1–3 for year −1 first.',
+    solution: `<div class="formula">phys = ${fmt(c.phys[y2])}; increment = ${fmt(c.nonPhys[y2])}; corrected = ${fmt(data.npbt[y2])} − ${fmt(c.nonPhys[y2])} = ${fmt(c.corr[y2])}<br>ROS = ${fmt(c.corr[y2])} / ${fmt(data.sales[y2])} = ${pct(c.ros[y2], 1)}</div>` });
+  const full = el('div', { class: 'tbl hide' }, el('table', { html: `<thead><tr><th>Year</th>${yrs.map(y => `<th>${y}</th>`).join('')}</tr></thead><tbody>
+    <tr><td>Physiological inv. (10%)</td>${c.phys.map(v => `<td>${fmt(v)}</td>`).join('')}</tr>
+    <tr><td>Non-physiological increment</td>${c.nonPhys.map(v => `<td>${fmt(v)}</td>`).join('')}</tr>
+    <tr><td>Corrected profit</td>${c.corr.map(v => `<td class="hl">${fmt(v)}</td>`).join('')}</tr>
+    <tr><td>vs year −7</td>${c.idx.map(v => `<td>${pct(v)}</td>`).join('')}</tr>
+    <tr><td>ROS</td>${c.ros.map(v => `<td>${pct(v)}</td>`).join('')}</tr></tbody>` }));
+  p.append(el('div', null, el('button', { class: 'btn small ghost', onclick: e => { full.classList.toggle('hide'); e.target.textContent = full.classList.contains('hide') ? 'Show the full corrected table' : 'Hide the table'; } }, 'Show the full corrected table')), full);
+  OG.mcq(L, p, { topic: 'HQ diagnosis', prompt: 'What is the <b>true cause</b> of HQ\'s problem, according to the case discussion?',
+    options: [{ t: 'The market choice (high variety, new market) conflicted with operations choices built for volume; the misalignment produced inventory, and inventories are an indicator of problems.', ok: true },
+      { t: 'The toolroom was too small.', why: 'A symptom at most.' }, { t: 'The group should never have phased out its orders.', why: 'That was the trigger, not the cause of the later losses.' }, { t: 'Raw material prices.', why: 'Nothing in the case points there.' }] });
+  OG.sorter(L, p, { topic: 'HQ market analysis', prompt: 'Rate the <b>new</b> (high-quality homeware) market, as in the case discussion.',
+    buckets: [{ id: 'ow', name: 'Order winner' }, { id: 'q', name: 'Qualifier' }],
+    items: [{ t: 'Delivery speed (30)', b: 'ow' }, { t: 'Design quality (40)', b: 'ow' }, { t: 'Quality conformance (20)', b: 'ow' }, { t: 'Product flexibility (10)', b: 'ow' },
+      { t: 'Delivery reliability', b: 'q' }, { t: 'Price', b: 'q' }, { t: 'Variety', b: 'q' }],
+    solution: 'Consolidated market: price was the order winner (100), delivery reliability an order loser (QQ), design quality and variety qualifiers. New market: speed 30, design quality 40, conformance 20, product flexibility 10; reliability, price and variety qualifiers. A completely different set: operations had to change too.' });
+  OG.sorter(L, p, { topic: 'HQ levers', prompt: 'Which lever choice fits which market?',
+    buckets: [{ id: 'c', name: 'Consolidated market', desc: 'price OW, high volume' }, { id: 'n', name: 'New market', desc: 'design/speed OW, high variety' }],
+    items: [{ t: 'Few big machines, multi-impression moulds', b: 'c' }, { t: 'Many small machines, single-impression moulds', b: 'n' }, { t: 'High automation', b: 'c' }, { t: 'Low automation', b: 'n' },
+      { t: 'Supermarket channel', b: 'c' }, { t: 'Small specialist shops', b: 'n' }, { t: 'Low shop-floor competences, procedures, individuals', b: 'c' }, { t: 'High competences, multifunctional teams, objectives', b: 'n' },
+      { t: 'MTS on forecasts, batch production', b: 'c' }, { t: 'MTO with scheduling, order-size runs', b: 'n' }, { t: 'Design–manufacturing integration is key', b: 'n' }],
+    solution: 'HQ changed the market but kept consolidated-market operations: big multi-impression machines and batch MTS against a high-variety, design-driven demand → stock of unsold variants.' });
+  OG.reflect(L, p, { topic: 'HQ CEO raise', unofficial: true, label: 'HQ · open answer', prompt: 'The CEO asks +25% for results and +25% for experience. <b>A)</b> Did the CEO do well? <b>B)</b> If you keep them, what counter-offer?',
+    model: '<p><b>A)</b> Half right. The <b>market</b> move (new product, new market where price is not the order winner) was a reasonable answer to losing 50% of volume. But <b>operations were never realigned</b>: the levers still served a price/volume market. Corrected for non-physiological stock, the profit story collapses: some years are losses, ROS stays low, and the reported growth largely comes from stock counted as assets. The +25% "for results" is not earned on those results.</p><p><b>B)</b> If you value the market vision, keep the CEO but tie the raise to <b>corrected</b> results: e.g. no fixed +50%, a variable part linked to inventory reduction to the physiological level, corrected ROS, and an operations realignment plan (small single-impression machines, MTO scheduling, design–manufacturing integration, team-based shop floor).</p><p class="small muted">Unofficial model answer: the discussion slides give the analysis, not the verdict. At the oral, argue it from the numbers and the alignment framework.</p>' });
+}
+
+/* ---------- L8: Ontario ---------- */
+function buildL8(p, fresh) {
+  const L = level('l8', p);
+  const I = fresh ? pick([1.8, 2, 2.2, 2.5, 2.8, 3]) : 2.5, pb = fresh ? pick([5.5, 6, 6.5, 7, 7.5]) : 6.5, norm = fresh ? pick([3, 3.5, 4]) : 4;
+  p.append(el('div', { class: 'case', html: `<p>Ontario Packaging (part of a big group) makes cartons; about 30% of its volume (machine hours) goes through laminating. The proposal: replace two old laminators with one new machine, more than twice as fast, same set-ups, for <b>$${fmt(I, 1)} M</b>. On current volumes the savings (labour, material, maintenance) give a payback of <b>${fmt(pb, 1)} years</b>; the group norm is <b>${fmt(norm, 1)} years</b>.</p><p>To reach the norm the company plans <b>+40% laminated volume</b>, in segments where price becomes the order winner. Current utilisation is below 60%; the target is 80–85%. Its current customers value quick quotations and samples, high delivery reliability and willingness to change schedules, and increasingly tight precision that the old machines will soon not achieve.</p>` }));
+  const sav = I * 1e6 / pb, need = I * 1e6 / norm;
+  OG.numQ(L, p, { topic: 'Ontario payback', unofficial: true, prompt: 'What annual cash benefit does the stated payback imply on current volumes?', answer: sav / 1000, tol: 0.01, dp: 0, unit: 'k$/year', hint: 'Simple payback = investment ÷ annual benefit.',
+    solution: `<div class="formula">benefit = ${fmt(I * 1000)} k$ / ${fmt(pb, 1)} y = ${fmt(sav / 1000)} k$/y</div>` });
+  OG.numQ(L, p, { topic: 'Ontario payback', unofficial: true, prompt: 'What annual benefit would meet the group norm?', answer: need / 1000, tol: 0.01, dp: 0, unit: 'k$/year', hint: 'Same formula, with the norm as payback.',
+    solution: `<div class="formula">${fmt(I * 1000)} k$ / ${fmt(norm, 1)} y = ${fmt(need / 1000)} k$/y → gap = ${fmt((need - sav) / 1000)} k$/y (+${pct(need / sav - 1)})</div><p>That gap is what the extra volume is supposed to fill.</p>` });
+  OG.numQ(L, p, { topic: 'Ontario segments', prompt: 'Half of current laminated sales is not price-sensitive. In the other half, two-thirds give price 20 points or less. What share of <b>current</b> sales weighs price <b>above</b> 20 points?', answer: 100 / 6, abs: 0.6, dp: 1, unit: '%', show: '16.7',
+    hint: 'Price-sensitive half × the third that is not "20 or less".',
+    solution: '<div class="formula">0.5 × (1 − 2/3) = 0.5 × 1/3 = 16.7%</div><p>Today price is a strong order winner for only about 1/6 of sales. The +40% would come from segments where price dominates: a very different market.</p>' });
+  OG.mcq(L, p, { topic: 'Ontario utilisation', prompt: 'Utilisation goes from below 60% to 80–85%. What happens to the performance the <b>current</b> customers buy on?',
+    options: [{ t: 'Queues grow sharply as utilisation approaches 100%, so speed (quotations, samples) and plan flexibility suffer and delivery reliability is at risk.', ok: true, why: 'Low utilisation was what bought their speed and flexibility. Queue Management (World 2) shows why waiting time explodes near full utilisation.' },
+      { t: 'Nothing: the new machine is twice as fast.', why: 'Faster, but there is one machine instead of two and much more volume: less spare capacity overall.' },
+      { t: 'Everything improves thanks to the lower cost.', why: 'Cost is not what these customers buy.' }] });
+  OG.mcq(L, p, { topic: 'Ontario diagnosis', prompt: 'Finance rejected the investment on a cost-savings payback. What is the strategic flaw in that evaluation?',
+    options: [{ t: 'The real reason to invest is to keep winning orders: precision (design quality) is becoming a qualifier the old machines will not meet. Lost future orders are missing from the payback.', ok: true },
+      { t: 'The payback should use a 10-year horizon.', why: 'The horizon is not the issue; what goes into the cash flows is.' },
+      { t: 'The savings were overestimated.', why: 'Nothing suggests that.' }] });
+  OG.reflect(L, p, { topic: 'Ontario verdict', unofficial: true, label: 'Ontario · open answer', prompt: 'The Ops team now proposes to fill excess capacity with a <b>standard product</b> sold at the big producers\' price (above variable cost, below total cost) so the extra margin brings payback below the norm. Is the idea good? Why?',
+    model: '<p><b>No, as a strategy.</b> (1) It is a <b>different market</b>: price is the order winner, competitors are much bigger and compete on cost; OP has no cost advantage and would sell below full cost. (2) It <b>misaligns</b> operations: filling capacity raises utilisation and queues, hurting speed, plan flexibility and reliability (an order loser) for the core, higher-margin customers. Like HQ, two markets with opposite needs served by one set of levers. (3) It answers the wrong question: it bends the numbers to pass Finance\'s test instead of making the real case. The investment is justified by protecting order winners and qualifiers (precision, speed) in the core market; put the revenue at risk into the evaluation.</p><p>If filling is used at all, it must be a true <b>filling product</b>: the first to be sacrificed when core demand needs the capacity, with no volume commitments.</p><p class="small muted">Unofficial model answer: the folder has the case and the question, not the discussion slides.</p>' });
+}
+
+/* ---------- LAB ---------- */
+function buildLab(p) {
+  p.append(el('p', { class: 'muted small' }, 'Demand follows a life-cycle curve from 600 to about 2,400 units/week over 24 quarters. You plan capacity on the forecast, but actual demand wanders around it by the uncertainty you set. New capacity takes 2 quarters to come on stream. Change the policy and watch utilisation, lost demand and profit.'));
+  const st = { pol: 'lead', size: 400, unc: 10, smooth: false, seed: 1 };
+  const ctl = el('div', { class: 'labctl' });
+  const seg = (name, opts, key) => { const s = el('div', { class: 'seg', role: 'group', 'aria-label': name }); opts.forEach(([v, t]) => { const b = el('button', { type: 'button', class: st[key] === v ? 'on' : '' }, t); b.onclick = () => { st[key] = v; s.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); run(); }; s.append(b); }); return el('div', { class: 'stack', style: 'gap:4px' }, el('span', { class: 'small muted' }, name), s); };
+  const unc = el('input', { type: 'range', min: 0, max: 30, step: 1, value: st.unc }); const uncV = el('b', { class: 'mono' }, st.unc + '%');
+  unc.oninput = () => { st.unc = +unc.value; uncV.textContent = st.unc + '%'; run(); };
+  const sm = el('input', { type: 'checkbox' }); sm.onchange = () => { st.smooth = sm.checked; run(); };
+  ctl.append(seg('Timing policy', [['lead', 'Lead'], ['match', 'Match'], ['lag', 'Lag']], 'pol'), seg('Increment size', [[400, '400 units'], [800, '800 units']], 'size'),
+    el('label', { class: 'sl' }, el('span', { class: 'lr' }, el('span', null, 'Demand uncertainty'), uncV), unc),
+    el('div', { class: 'stack', style: 'gap:6px' }, el('label', { class: 'row small' }, sm, 'Smooth with inventory'), el('button', { class: 'btn small ghost', onclick: () => { st.seed++; run(); } }, 'New demand path')));
+  const chart = el('div', { class: 'chart panel flat', style: 'padding:6px 0' });
+  const legend = el('div', { class: 'legend' }, el('span', null, el('i', { style: 'background:var(--muted)' }), 'Forecast'), el('span', null, el('i', { style: 'background:var(--w3)' }), 'Actual demand'), el('span', null, el('i', { style: 'background:var(--accent);height:4px' }), 'Capacity'));
+  const meter = el('div', { class: 'meter' });
+  const goals = el('div', { class: 'goals' });
+  p.append(ctl, legend, chart, meter, el('div', { class: 'panel', style: 'padding:12px 14px' }, el('h3', null, 'Challenges'), goals),
+    el('p', { class: 'small muted' }, 'Model assumptions (mine, for illustration): margin 3 per unit sold; capacity cost 2.00 per unit-week for 400-unit plants and 1.70 for 800-unit plants (economies of scale); stock target 500 units when smoothing, holding cost 0.30 per unit per week; start capacity 800. Lead adds capacity before the forecast needs it, Match when the forecast passes the middle of the next increment, Lag only once the forecast fills a whole increment.'));
+  let seedNoise = [];
+  function noise(seed) { let x = seed * 9301 + 49297; const r = () => (x = (x * 9301 + 49297) % 233280) / 233280; let w = 0; const a = []; for (let i = 0; i < 24; i++) { w = .6 * w + (r() - .5) * 1.6; a.push(Math.max(-1, Math.min(1, w))); } return a; }
+  const challenges = [
+    { t: 'Lose under 1% of demand with utilisation above 90%', f: m => m.lost < .01 && m.util > .9 },
+    { t: 'Run hotter than 97% utilisation (then look at lost demand)', f: m => m.util > .97 },
+    { t: 'Profit above 500,000 with uncertainty at 25% or more', f: m => m.profit > 500000 && st.unc >= 25 },
+  ];
+  function run() {
+    seedNoise = noise(st.seed);
+    const fc = [], act = [], cap = []; let c = 800; const pending = []; let inv = 0, sold = 0, lost = 0, capSum = 0, invSum = 0, dem = 0, produced = 0;
+    for (let t = 0; t < 24; t++) {
+      const f = 600 + 1800 / (1 + Math.exp(-(t - 11) / 2.6)); fc.push(f);
+      const a = Math.max(0, f * (1 + st.unc / 100 * seedNoise[t])); act.push(a);
+      // decide now for t+2 using forecast at t+2
+      const ft = 600 + 1800 / (1 + Math.exp(-((t + 2) - 11) / 2.6));
+      let planned = c + pending.reduce((s, x) => s + x.s, 0);
+      const need = st.pol === 'lead' ? (v => ft > v) : st.pol === 'match' ? (v => ft > v + st.size / 2) : (v => ft >= v + st.size);
+      while (need(planned)) { pending.push({ at: t + 2, s: st.size }); planned += st.size; }
+      for (let i = pending.length - 1; i >= 0; i--) if (pending[i].at <= t) { c += pending[i].s; pending.splice(i, 1); }
+      cap.push(c);
+      // smoothing: use spare capacity to build stock up to a target of 500 units, draw it down when demand > capacity
+      const prod = st.smooth ? Math.min(c, Math.max(0, a + 500 - inv)) : Math.min(c, a);
+      const avail = prod + inv; const s = Math.min(a, avail); inv = st.smooth ? avail - s : 0;
+      sold += s; lost += a - s; dem += a; capSum += c; invSum += inv; produced += prod;
+    }
+    const capCost = st.size === 400 ? 2 : 1.7, weeks = 13;
+    const m = { util: produced / capSum, lost: lost / dem, profit: weeks * (3 * sold - capCost * capSum - .3 * invSum), avgInv: invSum / 24 };
+    OG.lineChart(chart, { width: 760, height: 280, label: 'Demand and capacity over 24 quarters', ymax: 3200,
+      xlabels: [0, 4, 8, 12, 16, 20, 23].map(i => [i, 'Q' + (i + 1)]),
+      series: [{ pts: fc.map((v, i) => [i, v]), color: 'var(--muted)', dash: '4 4', width: 1.5 }, { pts: act.map((v, i) => [i, v]), color: 'var(--w3)', width: 2 }, { pts: cap.map((v, i) => [i, v]), color: 'var(--accent)', step: true, width: 3 }] });
+    meter.innerHTML = '';
+    [['Utilisation', pct(m.util, 1), m.util > .8 ? 'ok' : ''], ['Demand lost', pct(m.lost, 1), m.lost > .05 ? 'no' : m.lost < .02 ? 'ok' : ''], ['Final capacity', fmt(cap[23]), ''], ['Avg stock', st.smooth ? fmt(m.avgInv) : '—', ''], ['Profit (model)', fmt(m.profit), m.profit > 0 ? '' : 'no']]
+      .forEach(([k, v, c]) => meter.append(el('div', null, el('b', { class: c }, v), el('small', null, k))));
+    goals.innerHTML = '';
+    challenges.forEach(ch => { const ok = ch.f(m); goals.append(el('span', { class: ok ? 'ok' : '' }, el('i', null, ok ? '✓' : '○'), ch.t)); });
+  }
+  run();
+  p.append(el('div', { class: 'case', html: '<p><b>What to notice.</b> Lead keeps lost demand near zero but utilisation (and profit per unit of capacity) lower; lag runs hot and loses sales, worse with high uncertainty. Bigger increments are cheaper per unit but overshoot demand early in the growth phase. Smoothing turns idle capacity into stock that covers the gaps, at a holding cost. That is the lecture\'s list of factors in one picture: economies of scale, uncertainty, over/under-supply consequences.</p>' }));
+}
+
+/* boot */
+const start = (location.hash || '').slice(1);
+go(LEVELS.some(l => l.id === start) ? start : 'map');
+</script>
+</body>
+</html>

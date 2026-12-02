@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ops Course Game</title>
+<meta name="description" content="A study game for the whole Operations Management course: five worlds (Operations Strategy, Queue Management, Yield Management, System Physics, Operational Excellence) and an exam boss.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="shared/core.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:26px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero p.lead{font-size:1.02rem;max-width:56ch;margin-top:10px}
+.totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.totals div{background:var(--card);padding:10px 14px}
+.totals b{font-family:var(--f-mono);font-size:1.35rem;font-weight:500;display:block}
+.totals small{font-size:.74rem;color:var(--muted)}
+.path{margin:28px 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.boss{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--card);margin-top:14px}
+@media (max-width:560px){.boss{grid-template-columns:minmax(0,1fr)}}
+.weak ul{margin:6px 0 0;padding-left:18px;font-size:.88rem}
+.weak li{margin:2px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Operations Management · PoliMi · study game</div>
+    </div>
+    <div class="tools">
+      <a class="btn small ghost" href="formulas.html" id="fsLink">Formula sheet</a>
+      <button class="btn small ghost" id="theme" type="button">Dark mode</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>Ops Course Game</h1>
+      <p class="lead">Five worlds, one per module of the course. Each one starts with a concept map, then levels that go from warm-up to exam level, and a what-if lab. Wrong answers give a hint first, then the worked solution the way the course writes it. Numbers change every time you replay.</p>
+    </div>
+    <div class="totals" aria-label="Your progress">
+      <div><b id="tStars">0</b><small>stars</small></div>
+      <div><b id="tLevels">0</b><small>levels cleared</small></div>
+      <div><b id="tWorlds">0 / 5</b><small>worlds done</small></div>
+    </div>
+  </section>
+
+  <div class="path"><h2>The worlds</h2><span class="small muted">Play in any order. Course order is 1 → 5.</span></div>
+  <div class="worlds" id="worlds"></div>
+
+  <div class="boss">
+    <div>
+      <div class="eyebrow">Final</div>
+      <h2>Exam Boss</h2>
+      <p class="small muted" id="bossTxt">A timed mixed exam drawn from every world. 27 questions across the five modules, 90 minutes, then a report of your mistakes and the topics to review.</p>
+    </div>
+    <a class="btn primary" id="bossBtn" href="boss.html">Start</a>
+  </div>
+
+  <div class="panel weak" style="margin-top:18px" id="weakBox">
+    <h3>Topics to review</h3>
+    <p class="small muted" id="weakEmpty">Nothing yet. Every question you miss is logged here by topic, and a topic drops off once you get it right again.</p>
+    <ul id="weakList"></ul>
+  </div>
+
+  <footer class="stack">
+    <p>Built from the course slides, exercises and solutions (Operations Management, prof. Portioli Staudacher). Case and slide text is paraphrased, not copied. Questions marked <span class="tag unoff">unofficial</span> have no official solution in the course material; their answers are my own working.</p>
+    <p>Related games: <a href="https://celiksuakd.github.io/ops-strategy-oral-prep/">Ops Strategy oral prep</a> · <a href="https://celiksuakd.github.io/yield-management-game/">Yield Management game</a> · <a href="https://celiksuakd.github.io/every-part-every-day/">Value Stream Game</a></p>
+    <p><button class="btn small ghost" id="resetBtn" type="button">Reset all progress</button></p>
+  </footer>
+</div>
+<script src="shared/core.js"></script>
+<script>
+const WORLDS = [
+  { id: 'w1', n: 1, name: 'Operations Strategy', href: 'w1-strategy.html', levels: 8, color: 'var(--w1)', live: true,
+    topics: 'Voice of the customer · order winners & qualifiers · strategic levers · service operations · capacity strategy · variability vs uncertainty · HQ & Ontario cases' },
+  { id: 'w2', n: 2, name: 'Queue Management', href: 'w2-queue.html', levels: 8, color: 'var(--w2)', live: true,
+    topics: 'Arrival & service processes · M/M/1, M/M/c · waiting time & queue length · sizing servers · cost of waiting' },
+  { id: 'w3', n: 3, name: 'Yield Management', href: 'w3-yield.html', levels: 10, color: 'var(--w3)', live: true,
+    topics: 'When YM fits · Cu & Co · protection levels · last-minute tickets · break-even · overbooking · EMSR · hotel simulator' },
+  { id: 'w4', n: 4, name: 'System Physics', href: 'w4-physics.html', levels: 8, color: 'var(--w4)', live: true,
+    topics: "Trade-offs · Little's law & Penny Fab · best/worst case · Kingman · coupled vs decoupled capacity · feasibility & minimum batch · Washing Spa · MTCF · line simulator" },
+  { id: 'w5', n: 5, name: 'Operational Excellence', href: 'w5-lean.html', levels: 11, color: 'var(--w5)', live: true,
+    topics: 'Lean principles & waste · current state map (spot the mistakes) · critical path · EPE & SMED · takt, cells, DECAF · supermarket, FIFO, pacemaker, heijunka · VSM exercises 1–4 · control charts · EPE lab' },
+];
+OG.themeButton(document.getElementById('theme'));
+const d = OG.load();
+let stars = 0, cleared = 0, worldsDone = 0;
+const box = document.getElementById('worlds');
+WORLDS.forEach(w => {
+  const lv = (d.worlds[w.id] && d.worlds[w.id].levels) || {};
+  const done = Object.keys(lv).length, st = Object.values(lv).reduce((s, x) => s + x.stars, 0);
+  stars += st; cleared += done; if (done >= w.levels) worldsDone++;
+  const card = OG.el(w.live ? 'a' : 'div', { class: 'world' + (w.live ? '' : ' soon'), href: w.live ? w.href : null, style: '--wc:' + w.color },
+    OG.el('span', { class: 'wn' }, 'World ' + w.n + (w.live ? '' : ' · being built')),
+    OG.el('h2', null, w.name),
+    OG.el('p', { class: 'topics' }, w.topics),
+    OG.el('div', { class: 'bar', 'aria-hidden': 'true' }, OG.el('i', { style: 'width:' + Math.round(100 * done / w.levels) + '%' })),
+    OG.el('span', { class: 'small mono' }, `${done}/${w.levels} levels · ★ ${st}`));
+  box.append(card);
+});
+document.getElementById('tStars').textContent = stars;
+document.getElementById('tLevels').textContent = cleared;
+document.getElementById('tWorlds').textContent = worldsDone + ' / 5';
+
+const NAMES = Object.fromEntries(WORLDS.map(w => [w.id, w.name]));
+const weak = Object.entries(d.weak || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+if (weak.length) {
+  document.getElementById('weakEmpty').classList.add('hide');
+  const ul = document.getElementById('weakList');
+  weak.forEach(([k, v]) => { const [w, t] = k.split('|'); ul.append(OG.el('li', null, OG.el('b', null, t), ' · ' + (NAMES[w] || w) + ' · missed ' + Math.ceil(v) + '×')); });
+}
+document.getElementById('resetBtn').onclick = () => { if (confirm('Reset all stars and progress?')) { OG.reset(); location.reload(); } };
+</script>
+</body>
+</html>
